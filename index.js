@@ -51,7 +51,7 @@ const CHAT_FALLBACK = 'deepseek/deepseek-v3.1-terminus';
 const CHAT_CHAIN = [CHAT_MODEL, CHAT_FALLBACK];
 
 // Author Chat (planning / worldbuilding): smarter model
-const AUTHOR_CHAT_MODEL = process.env.AUTHOR_CHAT_MODEL || 'meta/muse-spark-1.3';
+const AUTHOR_CHAT_MODEL = process.env.AUTHOR_CHAT_MODEL || 'openai/gpt-5';
 const AUTHOR_CHAT_FALLBACK = 'deepseek/deepseek-v3.2';
 const AUTHOR_CHAT_CHAIN = [AUTHOR_CHAT_MODEL, AUTHOR_CHAT_FALLBACK];
 
