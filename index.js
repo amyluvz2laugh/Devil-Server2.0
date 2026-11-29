@@ -32,7 +32,7 @@ const WIX_SITE_ID = process.env.WIX_SITE_ID;
 // Model configuration
 const MUSE_MODEL      = "meta/muse-spark-1.3";
 const LLAMA_MODEL     = "meta-llama/llama-4-scout";
-const GROK_MODEL      = "x-ai/grok-4.5";
+const GROK_MODEL      = "x-ai/grok-4.6";
 const COMMAND_R_MODEL = "cohere/command-r-08-2024";
 
 // Beat Forge gets its own model, separate from Devil. Override in Railway Variables with BEATS_MODEL.
