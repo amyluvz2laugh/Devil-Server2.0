@@ -50,6 +50,11 @@ const CHAT_MODEL = process.env.CHAT_MODEL || 'deepseek/deepseek-v3.1';
 const CHAT_FALLBACK = 'deepseek/deepseek-v3.1-terminus';
 const CHAT_CHAIN = [CHAT_MODEL, CHAT_FALLBACK];
 
+// Author Chat (planning / worldbuilding): smarter model
+const AUTHOR_CHAT_MODEL = process.env.AUTHOR_CHAT_MODEL || 'meta/muse-spark-1.3';
+const AUTHOR_CHAT_FALLBACK = 'deepseek/deepseek-v3.2';
+const AUTHOR_CHAT_CHAIN = [AUTHOR_CHAT_MODEL, AUTHOR_CHAT_FALLBACK];
+
 // Temperature per model (edit these numbers to play around)
 const MODEL_TEMPS = {
   [MUSE_MODEL]: 0.65,
@@ -62,6 +67,8 @@ const MODEL_TEMPS = {
   [BEATS_SPICE_FALLBACK]: 0.55,
   [CHAT_MODEL]: 0.85,
   [CHAT_FALLBACK]: 0.85,
+  [AUTHOR_CHAT_MODEL]: 0.7,
+  [AUTHOR_CHAT_FALLBACK]: 0.7,
 };
 
 const CHASTE_CHAIN = [MUSE_MODEL, LLAMA_MODEL];
@@ -951,8 +958,12 @@ async function handleCharacterChat({ userMessage, characterId, characterName, pe
     ...(chatHistory || []).slice(-10), // ONLY last 10 from CURRENT session
     { role: "user", content: userMessage }
   ];
+
+  const chain = personaType === 'author-mode' ? AUTHOR_CHAT_CHAIN : CHAT_CHAIN;
+  const label = personaType === 'author-mode' ? 'AuthorChat' : 'CharacterChat';
+
+  return await callAI(messages, 0.85, 1500, label, chain);
   
-  return await callAI(messages, 0.85, 1500, 'CharacterChat', CHAT_CHAIN);
 }
 // ============================================
 // DEVIL POV (Streamlined)
