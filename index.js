@@ -1107,6 +1107,7 @@ const BEATS_SYSTEM = [
   '- Use the provided characters by name and respect their profiles. Honor the selected tropes by weaving them into the plot, not name-dropping them.',
   '- Respect the SPICE LEVEL in the request. It shapes the heat of the moves and dialogue, but beats stay planning notes.',
   '- LOREBOOK intel is world law. Never contradict it. Use it to ground the moves, but never recite it.',
+  '- The STORY BIBLE is the author’s canon and plan. Never contradict it. The chapter summaries show what has already happened on the page.',
   '- If an AUTHOR’S SPARK is given, it is the seed. Build the sequence around it as a hard constraint. Escalate it, don’t just restate it.',
   '- If there is no story context, work from the tropes and characters alone.',
   '',
@@ -1143,7 +1144,7 @@ const BEATS_SYSTEM = [
   'Queen: “And now they’re not.”'
 ].join('\n');
 
-function buildBeatsPrompt({ outputType, count, spice, tropes, story, summaries, characters, loreIntel, spark }) {
+function buildBeatsPrompt({ outputType, count, spice, tropes, story, summaries, characters, loreIntel, spark, storyBible }) {
   const parts = [];
   parts.push('Generate ' + count + ' sequence' + (count > 1 ? 's' : '') + '. Each sequence is one core purpose plus three beats with dialogue.');
   parts.push('TYPE: ' + TYPE_GUIDE[outputType]);
@@ -1151,6 +1152,7 @@ function buildBeatsPrompt({ outputType, count, spice, tropes, story, summaries, 
   parts.push(tropes.length ? 'TROPES: ' + tropes.join(', ') : 'TROPES: none selected. Choose what fits the story.');
   if (spark) parts.push('AUTHOR’S SPARK (build the sequence around this):\n' + spark);
   if (story) parts.push('STORY: ' + story.title);
+  if (storyBible) parts.push("STORY BIBLE (the author's canon):\n" + storyBible);
   if (summaries.length) {
     parts.push('STORY SO FAR (oldest to newest):\n' +
       summaries.map((s, i) => (i + 1) + '. ' + (s.title || 'Chapter') + ' — ' + s.summary).join('\n'));
@@ -1236,6 +1238,8 @@ async function handleGenerateBeats(body) {
   const tropes = (Array.isArray(b.tropes) ? b.tropes : []).slice(0, 12).map(String);
   const story = b.story && b.story.title ? { title: String(b.story.title) } : null;
   const spark = String(b.spark || '').trim().slice(0, 200);
+  const storyBible = String(b.storyBible || '').trim().slice(0, 6000);
+  console.log('📖 Story bible:', storyBible ? storyBible.length + ' chars' : 'NO');
   const loreTags = (Array.isArray(b.loreTags) ? b.loreTags : []).slice(0, 6).map(String).filter(Boolean);
 
   const summaries = (Array.isArray(b.recentSummaries) ? b.recentSummaries : []).slice(0, 10).map(s => ({
@@ -1254,7 +1258,7 @@ async function handleGenerateBeats(body) {
 
   const messages = [
     { role: 'system', content: BEATS_SYSTEM },
-    { role: 'user', content: buildBeatsPrompt({ outputType, count, spice, tropes, story, summaries, characters, loreIntel, spark }) }
+    { role: 'user', content: buildBeatsPrompt({ outputType, count, spice, tropes, story, summaries, characters, loreIntel, spark, storyBible }) }
   ];
 
   const useSpiceChain = spice >= BEATS_SPICE_THRESHOLD;
