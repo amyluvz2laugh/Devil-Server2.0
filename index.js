@@ -55,6 +55,11 @@ const AUTHOR_CHAT_MODEL = process.env.AUTHOR_CHAT_MODEL || 'openai/gpt-5';
 const AUTHOR_CHAT_FALLBACK = 'deepseek/deepseek-v3.2';
 const AUTHOR_CHAT_CHAIN = [AUTHOR_CHAT_MODEL, AUTHOR_CHAT_FALLBACK];
 
+// Story Bible gets its own cheap model. Override in Railway Variables with BIBLE_MODEL.
+const BIBLE_MODEL = process.env.BIBLE_MODEL || 'deepseek/deepseek-v3.1';
+const BIBLE_FALLBACK = 'deepseek/deepseek-v3.2';
+const BIBLE_CHAIN = [BIBLE_MODEL, BIBLE_FALLBACK];
+
 // Temperature per model (edit these numbers to play around)
 const MODEL_TEMPS = {
   [MUSE_MODEL]: 0.65,
@@ -556,6 +561,9 @@ app.post('/devil-pov', async (req, res) => {
       case 'chapter_summary':
         result = await handleChapterSummary(req.body);
         break;  
+      case 'story_bible':
+        result = await handleStoryBible(req.body);
+        break;
         
       case 'consolidate_summaries':
         result = await handleConsolidateSummaries(req.body);
@@ -1421,6 +1429,81 @@ function plotDriveToLegacy(pd) {
   }
 
   return { corePurpose, beats };
+}
+
+// ============================================
+// STORY BIBLE FUNCTION
+// ============================================
+
+async function handleStoryBible({ storyId, currentBible }) {
+  console.log(`📖 Generating story bible for story ${storyId}...`);
+
+  if (!storyId) throw new Error("storyId required");
+
+  const sums = await queryWixCMS("Chapters", { story: { $eq: storyId } }, 100);
+  const summaries = sums.items
+    .map(it => ({
+      created: toTime(it.data?._createdDate),
+      summary: (it.data?.summary || "").trim()
+    }))
+    .filter(r => r.summary)
+    .sort((a, b) => a.created - b.created)
+    .map(r => r.summary);
+
+  if (summaries.length === 0) throw new Error("No chapter summaries saved yet");
+
+  const existing = (currentBible || "").trim();
+
+  const prompt = `You maintain a "story bible": a compact reference an AI co-author reads before writing every new chapter of a novel. Update it using the chapter summaries below.
+
+${existing ? `CURRENT STORY BIBLE (written and edited by the author):
+${existing}
+
+Rules for the current bible:
+- Keep everything the author wrote unless a chapter summary clearly contradicts it.
+- Never delete the author's rules, tone notes, or specifications.
+- Add new information from the summaries and update anything that has changed.
+` : "There is no bible yet, so create one from the summaries."}
+Use these labeled sections:
+CHARACTERS: each main character's current status, goals, and key relationships.
+WORLD & RULES: established facts, settings, and rules of the world or magic.
+OPEN THREADS: unresolved plots, promises, and foreshadowing that hasn't paid off.
+SECRETS: who knows what, and who doesn't.
+TONE & POV: voice, POV, and tense rules to stay consistent.
+
+Be dense and specific. No filler. Stay under 600 words total. Only include what the summaries or the current bible actually establish. Do not invent anything.
+
+CHAPTER SUMMARIES (oldest to newest):
+${summaries.join("\n\n---\n\n")}`;
+
+  let lastErr;
+  for (const model of BIBLE_CHAIN) {
+    try {
+      const aiRes = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`
+        },
+        body: JSON.stringify({
+          model,
+          max_tokens: 1000,
+          temperature: 0.3,
+          messages: [{ role: "user", content: prompt }]
+        })
+      });
+      if (!aiRes.ok) throw new Error(`OpenRouter responded ${aiRes.status}`);
+      const aiData = await aiRes.json();
+      const bible = (aiData.choices?.[0]?.message?.content || "").trim();
+      if (!bible) throw new Error("Empty response");
+      console.log(`✅ Story bible generated with ${model}`);
+      return bible;
+    } catch (e) {
+      console.error(`⚠️ Bible model ${model} failed:`, e.message);
+      lastErr = e;
+    }
+  }
+  throw lastErr;
 }
 
 // ============================================
