@@ -32,11 +32,12 @@ const WIX_SITE_ID = process.env.WIX_SITE_ID;
 // Model configuration
 const MUSE_MODEL      = "meta/muse-spark-1.3";
 const LLAMA_MODEL     = "meta-llama/llama-4-scout";
-const GROK_MODEL      = "aion-labs/aion-3.5"; 
+const GROK_MODEL      = "x-ai/grok-4.6"; 
 const COMMAND_R_MODEL = "cohere/command-r-08-2024";
 const GEMINI_MODEL = "google/gemini-4-argon";
 const ARGON_MODEL = "google/gemini-4-neon";
 const AION_MODEL = "aion-labs/aion-3.5";
+const DEEPSV4_MODEL = "deepseek/deepseek-v4.1-flash-1017";
 
 
 // Beat Forge gets its own model, separate from Devil. Override in Railway Variables with BEATS_MODEL.
@@ -82,11 +83,12 @@ const MODEL_TEMPS = {
   [GEMINI_MODEL]: 0.95,
   [ARGON_MODEL]: 0.95,
   [AION_MODEL]: 0.95,
+  [DEEPSV4_MODEL]: 0.95,
 };
 
 const CHASTE_CHAIN = [MUSE_MODEL, LLAMA_MODEL]; // Standard writing 
 const TENSION_CHAIN = [GEMINI_MODEL, ARGON_MODEL]; // Creative Flow
-const OBSESSION_CHAIN = [AION_MODEL, ARGON_MODEL]; // Obsession chain / Spice safe / World building safe
+const OBSESSION_CHAIN = [AION_MODEL, DEEPSV4_MODEL]; // Obsession chain / Spice safe / World building safe
 const SPICE_CHAIN  = [GROK_MODEL, COMMAND_R_MODEL];
 const FERAL_CHAIN  = [GROK_MODEL, COMMAND_R_MODEL];
 
