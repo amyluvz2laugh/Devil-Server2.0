@@ -32,7 +32,7 @@ const WIX_SITE_ID = process.env.WIX_SITE_ID;
 // Model configuration
 const MUSE_MODEL      = "meta/muse-spark-1.3";
 const LLAMA_MODEL     = "meta-llama/llama-4-scout";
-const GROK_MODEL      = "x-ai/grok-4.6";
+const GROK_MODEL      = "cognitivecomputations/dolphin-mistral-24b-venice-edition";
 const COMMAND_R_MODEL = "cohere/command-r-08-2024";
 const GEMINI_MODEL = "google/gemini-4-argon";
 const ARGON_MODEL = "google/gemini-4-neon";
@@ -96,7 +96,7 @@ const TEMPTATION = [
   { name: 'Chaste',       chain: CHASTE_CHAIN, note: 'Content: No spice needed. May still reflect characters internal dirty thoughts.' },
   { name: 'Temptation',   chain: TENSION_CHAIN,  note: 'Intensity: a pull. Build tension, longing and restraint. Take note of the character profile and enhance their psychology. If the scene calls for spice, amp it up.' },
   { name: 'Obsession',    chain: TENSION_CHAIN,  note: 'Intensity: obsessive and consuming. Let desire and fixation escalate. Take note of the character profile and enhance their psychology.' },
-  { name: 'Surrender',    chain: SPICE_CHAIN,  note: 'Intensity: resistance gives way. Lean fully into the heat.' },
+  { name: 'Surrender',    chain: SPICE_CHAIN,  note: 'Intensity: resistance gives way. Lean fully into the heat. Enhance character psychology.' },
   { name: 'Unrestrained', chain: SPICE_CHAIN,  note: 'Intensity: nothing held back. Follow the scene wherever it goes.' }
 ];
 
