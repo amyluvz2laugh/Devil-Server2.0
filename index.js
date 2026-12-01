@@ -38,7 +38,7 @@ const GEMINI_MODEL = "google/gemini-4-argon";
 const ARGON_MODEL = "google/gemini-4-neon";
 const AION_MODEL = "aion-labs/aion-3.5";
 const DEEPSV4_MODEL = "deepseek/deepseek-v4.1-flash-1017";
-const KIMI_MODEL = "google/gemini-4-neon:batch";  // Surrender model / spice okay / filthy
+const KIMI_MODEL = "google/gemini-4-neon";  // Surrender model / spice okay / filthy
 
 
 
