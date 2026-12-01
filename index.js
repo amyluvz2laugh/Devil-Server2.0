@@ -707,7 +707,7 @@ console.log(`🐺 Feral mode: ${feralMode ? 'ON' : 'off'}`);
     { role: "user", content: `Continue this story. Pick up EXACTLY where it ends and keep going:\n\n${chapterContent}` }
   ];
 
-  return await callAI(messages, 0.85, 2000, 'unleash', feralMode ? FERAL_CHAIN : t.chain);
+  return await callAI(messages, 0.85, 4000, 'unleash', feralMode ? FERAL_CHAIN : t.chain);
 }
 // ============================================
 // NO MERCY
