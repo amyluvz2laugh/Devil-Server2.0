@@ -38,6 +38,8 @@ const GEMINI_MODEL = "google/gemini-4-argon";
 const ARGON_MODEL = "google/gemini-4-neon";
 const AION_MODEL = "aion-labs/aion-3.5";
 const DEEPSV4_MODEL = "deepseek/deepseek-v4.1-flash-1017";
+const KIMI_MODEL = "moonshotai/kimi-k2.5";  // Surrender model / spice okay / filthy
+
 
 
 // Beat Forge gets its own model, separate from Devil. Override in Railway Variables with BEATS_MODEL.
@@ -84,12 +86,13 @@ const MODEL_TEMPS = {
   [ARGON_MODEL]: 0.95,
   [AION_MODEL]: 0.95,
   [DEEPSV4_MODEL]: 0.95,
+  [KIMI_MODEL]: 0.95,
 };
 
 const CHASTE_CHAIN = [MUSE_MODEL, LLAMA_MODEL]; // Standard writing 
 const TENSION_CHAIN = [GEMINI_MODEL, ARGON_MODEL]; // Creative Flow
 const OBSESSION_CHAIN = [AION_MODEL, DEEPSV4_MODEL]; // Obsession chain / Spice safe / World building safe
-const SPICE_CHAIN  = [GROK_MODEL, COMMAND_R_MODEL];
+const SPICE_CHAIN  = [KIMI_MODEL, COMMAND_R_MODEL];
 const FERAL_CHAIN  = [GROK_MODEL, COMMAND_R_MODEL];
 
 // ============================================
