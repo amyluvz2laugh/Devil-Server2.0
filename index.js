@@ -104,7 +104,7 @@ const TEMPTATION = [
   { name: 'Temptation',   chain: TENSION_CHAIN,  note: 'Intensity: a pull. Build tension, longing and restraint. Take note of the character profile and enhance their psychology. If the scene calls for spice, amp it up.' },
   { name: 'Obsession',    chain: OBSESSION_CHAIN ,  note: 'Intensity: obsessive and consuming. Let desire and fixation escalate. Take note of the character profile and enhance their psychology.' },
   { name: 'Surrender',    chain: SPICE_CHAIN,  note: 'Intensity: resistance gives way. Lean fully into the heat. Enhance character psychology.' },
-  { name: 'Unrestrained', chain: SPICE_CHAIN,  note: 'Intensity: nothing held back. Follow the scene wherever it goes.' }
+  { name: 'Unrestrained', chain: FERAL_CHAIN,  note: 'Intensity: nothing held back. Follow the scene wherever it goes.' }
 ];
 
 const FERAL_NOTE = `FERAL MODE: You are in feral mode. Be creative. Original. And Unhinged.`;
