@@ -32,7 +32,7 @@ const WIX_SITE_ID = process.env.WIX_SITE_ID;
 // Model configuration
 const MUSE_MODEL      = "meta/muse-spark-1.3";
 const LLAMA_MODEL     = "meta-llama/llama-4-scout";
-const GROK_MODEL      = "google/gemma-4-31b-it";
+const GROK_MODEL      = "deepseek/deepseek-v4.1-flash-1017";
 const COMMAND_R_MODEL = "cohere/command-r-08-2024";
 const GEMINI_MODEL = "google/gemini-4-argon";
 const ARGON_MODEL = "google/gemini-4-neon";
