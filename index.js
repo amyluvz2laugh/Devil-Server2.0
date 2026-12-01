@@ -30,17 +30,16 @@ const WIX_ACCOUNT_ID = process.env.WIX_ACCOUNT_ID;
 const WIX_SITE_ID = process.env.WIX_SITE_ID;
 
 // Model configuration
-const MUSE_MODEL      = "meta/muse-spark-1.3";
-const LLAMA_MODEL     = "meta-llama/llama-4-scout";
-const GROK_MODEL      = "x-ai/grok-4.6"; 
-const COMMAND_R_MODEL = "cohere/command-r-08-2024";
-const GEMINI_MODEL = "google/gemini-4-argon";
-const ARGON_MODEL = "google/gemini-4-neon";
-const AION_MODEL = "aion-labs/aion-3.5";
-const DEEPSV4_MODEL = "deepseek/deepseek-v4.1-flash-1017";
-const KIMI_MODEL = "google/gemini-4-hydrogen";  // Surrender model / spice okay / filthy
-
-
+const MUSE_MODEL      = "meta/muse-spark-1.3"; // chaste model / world building okay / continuity A1
+const LLAMA_MODEL     = "meta-llama/llama-4-scout"; // backup chaste model - might swap / world building okay / continuity A1
+const GROK_MODEL      = "x-ai/grok-4.6"; // Feral model / gritty and unhinged / spice safe
+const GROKCHAIN_MODEL      = "x-ai/grok-4.7"; // Feral model backup / gritty and unhinged / spice safe
+const GEMINI_MODEL = "google/gemini-4-argon"; // Tension model / world safe / continuity safe/ some spice 
+const ARGON_MODEL = "google/gemini-4-neon"; // Tension backup model / world safe / continuity safe
+const AION_MODEL = "aion-labs/aion-3.5"; // Obsession model /  spice safe / worldbuilding and continuity safe
+const DEEPSV4_MODEL = "deepseek/deepseek-v4.1-flash-1017"; // Backup Obsession model / gritty and unhinged / spice safe
+const GOOGLE_MODEL = "google/gemini-4-hydrogen";  // Surrender model / spice okay / filthy
+const COMMAND_R_MODEL = "google/gemini-3.8-flash"; // Surrender model fallback / spice okay / filthy
 
 // Beat Forge gets its own model, separate from Devil. Override in Railway Variables with BEATS_MODEL.
 const BEATS_MODEL = process.env.BEATS_MODEL || 'openai/gpt-5.1';
@@ -50,7 +49,7 @@ const BEATS_CHAIN = [BEATS_MODEL, BEATS_FALLBACK];
 // Heat 3+ (Burn / Inferno) goes to its own chain.
 const BEATS_SPICE_THRESHOLD = 3;
 const BEATS_SPICE_MODEL = process.env.BEATS_SPICE_MODEL || 'x-ai/grok-4.5';   // swap in your real slug
-const BEATS_SPICE_FALLBACK = 'mistralai/mistral-large-4-0';                                  // swap in your real slug
+const BEATS_SPICE_FALLBACK = 'mistralai/mistral-large-4-0';    // swap in your real slug
 const BEATS_SPICE_CHAIN = [BEATS_SPICE_MODEL, BEATS_SPICE_FALLBACK];
 
 // Character Chat gets its own model. Override in Railway Variables with CHAT_MODEL.
@@ -86,14 +85,15 @@ const MODEL_TEMPS = {
   [ARGON_MODEL]: 0.95,
   [AION_MODEL]: 0.95,
   [DEEPSV4_MODEL]: 0.95,
-  [KIMI_MODEL]: 0.95,
+  [GOOGLE_MODEL]: 0.95,
+  [GROKCHAIN_MODEL] 0.85,
 };
 
-const CHASTE_CHAIN = [MUSE_MODEL, LLAMA_MODEL]; // Standard writing 
-const TENSION_CHAIN = [GEMINI_MODEL, ARGON_MODEL]; // Creative Flow
+const CHASTE_CHAIN = [MUSE_MODEL, LLAMA_MODEL]; // Standard writing / continuity and scene setting
+const TENSION_CHAIN = [GEMINI_MODEL, ARGON_MODEL]; // Creative Flow / most originality / great humanized writing
 const OBSESSION_CHAIN = [AION_MODEL, DEEPSV4_MODEL]; // Obsession chain / Spice safe / World building safe
-const SPICE_CHAIN  = [KIMI_MODEL, COMMAND_R_MODEL];
-const FERAL_CHAIN  = [GROK_MODEL, COMMAND_R_MODEL];
+const SPICE_CHAIN  = [GOOGLE_MODEL, COMMAND_R_MODEL]; // Spice chain / World building safe
+const FERAL_CHAIN  = [GROK_MODEL, GROKCHAIN_MODEL]; // Feral mode / gritty and low censor
 
 // ============================================
 // TEMPTATION NOTE FOR MANUSCRIPT PAGE
