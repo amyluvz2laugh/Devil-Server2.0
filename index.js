@@ -2243,7 +2243,7 @@ async function handleTagGeneration({ name, type }) {
 // ============================================
 // // ===== CHAPTER AUTOPSY ===== //
 // ============================================
-const AUTOPSY_MODEL = 'anthropic/claude-sonnet-4.6'; // use whichever Claude you already call on OpenRouter
+const AUTOPSY_MODEL = 'deepseek/deepseek-v4.1-flash-1017'; // use whichever Claude you already call on OpenRouter
 
 app.post('/autopsy', async (req, res) => {
     try {
