@@ -2240,6 +2240,71 @@ async function handleTagGeneration({ name, type }) {
     throw error;
   }
 }
+// ============================================
+// // ===== CHAPTER AUTOPSY ===== //
+// ============================================
+const AUTOPSY_MODEL = 'anthropic/claude-sonnet-4.6'; // use whichever Claude you already call on OpenRouter
+
+app.post('/autopsy', async (req, res) => {
+    try {
+        const { chapterText, stats } = req.body || {};
+        if (!chapterText || chapterText.trim().length < 300) {
+            return res.status(400).json({ error: 'Chapter too short' });
+        }
+
+        const system = "You are a read-only line-edit diagnostic for a novelist. You NEVER rewrite, polish or fix the chapter. The author's voice, rhythm and rough edges are deliberate and must not be flattened. You only point things out and offer tiny suggestions that match the author's own POV, tense and diction.";
+
+        const user = `Below is a chapter and some counts computed by script. The counts are exact, so trust them over your own counting.
+
+Write a plain-text report with exactly these three sections. No intro, no closing remarks, no markdown symbols.
+
+1. OVERUSED WORDS AND PHRASES
+List the real crutches from the counts and your own read (thought, felt, seemed, body-reaction cliches like heart pounding, breath hitching, thoughts pressing, etc). Format: "phrase" (x count) - one short note. Skip character names, common function words, and anything repeated on purpose for effect. Max 12 items.
+
+2. SENTENCE STARTS
+Name the sentence openers that repeat enough to create a rhythm problem, with counts and one short note each. Max 6 items.
+
+3. SHOW, DON'T TELL
+Pick 3 to 5 spots where a tell sits in a moment that deserves a physical beat, especially dialogue tags like "I tell her", "she says", "he asks" that carry no action. For each:
+LINE: the exact original text, quoted
+TRY: one suggestion, 1-2 sentences, same POV and tense as the original, built from a concrete action, gesture or body detail. Keep the original dialogue untouched.
+
+Example:
+LINE: "I don't make threats. Those are promises." I tell her.
+TRY: "I don't make threats. Those are promises." My boot presses to the wall, shoulders slack as it holds up my weight.
+
+Quote lines exactly as written, never more than one sentence. Do not rewrite anything outside those spots.
+
+SCRIPT COUNTS:
+${stats || '(none)'}
+
+CHAPTER:
+${chapterText.slice(0, 90000)}`;
+
+        const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + process.env.OPENROUTER_API_KEY
+            },
+            body: JSON.stringify({
+                model: AUTOPSY_MODEL,
+                max_tokens: 1800,
+                temperature: 0.3,
+                messages: [
+                    { role: 'system', content: system },
+                    { role: 'user', content: user }
+                ]
+            })
+        });
+        if (!r.ok) throw new Error('OpenRouter ' + r.status);
+        const data = await r.json();
+        res.json({ result: (data.choices[0].message.content || '').trim() });
+    } catch (e) {
+        console.error('Autopsy error:', e.message);
+        res.status(500).json({ error: e.message });
+    }
+});
 
 // ============================================
 // START SERVER
