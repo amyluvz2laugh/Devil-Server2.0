@@ -1530,7 +1530,7 @@ ${summaries.join("\n\n---\n\n")}`;
 // ============================================
 
 // Special AI call for Claude Sonnet 4 (for analysis tools)
-async function callClaudeForAnalysis(messages, maxTokens = 3000) {
+async function callClaudeForAnalysis(messages, maxTokens = 4000) {
   const apiKey = process.env.OPENROUTER_API_KEY;
   
   if (!apiKey) {
@@ -1549,7 +1549,7 @@ async function callClaudeForAnalysis(messages, maxTokens = 3000) {
         'X-Title': 'Devil Muse - Manuscript Analysis'
       },
       body: JSON.stringify({
-        model: "deepseek/deepseek-v4.1-flash-1017",
+        model: "anthropic/claude-sonnet-4.6",
         messages: messages,
         temperature: 0.3, // Lower temp for analytical precision
         max_tokens: maxTokens
