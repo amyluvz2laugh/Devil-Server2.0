@@ -2288,14 +2288,15 @@ ${chapterText.slice(0, 90000)}`;
                 'Authorization': 'Bearer ' + process.env.OPENROUTER_API_KEY
             },
             body: JSON.stringify({
-                model: AUTOPSY_MODEL,
-                max_tokens: 3500,
-                temperature: 0.3,
-                messages: [
-                    { role: 'system', content: system },
-                    { role: 'user', content: user }
-                ]
-            })
+    model: AUTOPSY_MODEL,
+    max_tokens: 6000,
+    temperature: 0.3,
+    reasoning: { effort: 'low' },
+    messages: [
+        { role: 'system', content: system },
+        { role: 'user', content: user }
+    ]
+})
         });
         if (!r.ok) throw new Error('OpenRouter ' + r.status);
        const data = await r.json();
