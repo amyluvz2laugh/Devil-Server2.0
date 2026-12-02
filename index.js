@@ -2289,7 +2289,7 @@ ${chapterText.slice(0, 90000)}`;
             },
             body: JSON.stringify({
                 model: AUTOPSY_MODEL,
-                max_tokens: 1800,
+                max_tokens: 3500,
                 temperature: 0.3,
                 messages: [
                     { role: 'system', content: system },
@@ -2298,8 +2298,14 @@ ${chapterText.slice(0, 90000)}`;
             })
         });
         if (!r.ok) throw new Error('OpenRouter ' + r.status);
-        const data = await r.json();
-        res.json({ result: (data.choices[0].message.content || '').trim() });
+       const data = await r.json();
+const choice = data.choices && data.choices[0];
+const text = ((choice && choice.message && choice.message.content) || '').trim();
+console.log('Autopsy:', AUTOPSY_MODEL, 'finish:', choice && choice.finish_reason, 'chars:', text.length, 'refusal:', choice && choice.message && choice.message.refusal);
+if (!text) {
+    return res.status(502).json({ error: 'Model returned nothing (finish: ' + (choice && choice.finish_reason) + ')' });
+}
+res.json({ result: text });
     } catch (e) {
         console.error('Autopsy error:', e.message);
         res.status(500).json({ error: e.message });
