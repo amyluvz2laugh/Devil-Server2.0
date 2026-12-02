@@ -1549,7 +1549,7 @@ async function callClaudeForAnalysis(messages, maxTokens = 3000) {
         'X-Title': 'Devil Muse - Manuscript Analysis'
       },
       body: JSON.stringify({
-        model: "anthropic/claude-sonnet-4.6",
+        model: "deepseek/deepseek-v4.1-flash-1017",
         messages: messages,
         temperature: 0.3, // Lower temp for analytical precision
         max_tokens: maxTokens
