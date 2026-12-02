@@ -86,7 +86,7 @@ const MODEL_TEMPS = {
   [AION_MODEL]: 0.95,
   [DEEPSV4_MODEL]: 0.95,
   [GOOGLE_MODEL]: 0.95,
-  [GROKCHAIN_MODEL] 0.85,
+  [GROKCHAIN_MODEL]: 0.85,
 };
 
 const CHASTE_CHAIN = [MUSE_MODEL, LLAMA_MODEL]; // Standard writing / continuity and scene setting
