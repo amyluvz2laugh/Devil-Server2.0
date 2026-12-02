@@ -63,7 +63,7 @@ const AUTHOR_CHAT_FALLBACK = 'deepseek/deepseek-v3.2';
 const AUTHOR_CHAT_CHAIN = [AUTHOR_CHAT_MODEL, AUTHOR_CHAT_FALLBACK];
 
 // Story Bible gets its own cheap model. Override in Railway Variables with BIBLE_MODEL.
-const BIBLE_MODEL = process.env.BIBLE_MODEL || 'deepseek/deepseek-v3.1';
+const BIBLE_MODEL = process.env.BIBLE_MODEL || 'qwen/qwen3.8-flash';
 const BIBLE_FALLBACK = 'deepseek/deepseek-v3.2';
 const BIBLE_CHAIN = [BIBLE_MODEL, BIBLE_FALLBACK];
 
