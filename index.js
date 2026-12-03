@@ -2090,9 +2090,7 @@ Return these labeled sections:
 POV: Character name narrator.
 Tense: Present tense, past tense, etc.
 Chapter Number: ${chapter.chapterNumber ?? "Number of the chapter."}
-SUMMARY: 1-3 lines. Key events and any shift in character dynamics. Notate how characters react, specific dialogue lines. 
-FORESHADOWING: 1-2 lines. Ominous details, or setups likely to pay off later.
-Feel free to have personality.
+SUMMARY: 1-2 lines for the narrative continuation engine. Keep the sentences to the point. Notate any major shifts in characters.
 
 Chapter title: ${chapter.title || "Untitled"}
 
