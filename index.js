@@ -1330,7 +1330,7 @@ const PLOT_DRIVE_SYSTEM = [
   '- UNDERCURRENT may ONLY use characters, factions, and threads found in the story summaries or character profiles. Never invent factions, backstory, numbers, or locations the story has not established.',
   '- Continue from the story so far. Never contradict or repeat events in the chapter summaries.',
   '- Use the provided characters by name and respect their profiles. Weave the selected tropes into the scene, do not name-drop them.',
-  '- Respect the SPICE LEVEL in the request. It shapes the heat of the scene, but this stays a blueprint.',
+  '- Respect the SPICE LEVEL in the request. If all heats are used, drop explicit language in dialogue and make sure the beat knows its getting NSFW.',
   '- If there is no story context, work from the tropes and characters alone.',
   '',
   'VOICE SAMPLE ONLY. Do not reuse its setting, characters, or lines:',
