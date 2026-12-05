@@ -42,8 +42,8 @@ const GOOGLE_MODEL = "google/gemini-4-hydrogen";  // Surrender model / spice oka
 const COMMAND_R_MODEL = "google/gemini-3.8-flash"; // Surrender model fallback / spice okay / filthy
 
 // Beat Forge gets its own model, separate from Devil. Override in Railway Variables with BEATS_MODEL.
-const BEATS_MODEL = process.env.BEATS_MODEL || 'openai/gpt-5.1';
-const BEATS_FALLBACK = 'openai/gpt-4o-mini';
+const BEATS_MODEL = process.env.BEATS_MODEL || 'x-ai/grok-4.20-multi-agent'; 
+const BEATS_FALLBACK = 'openai/gpt-5.1';
 const BEATS_CHAIN = [BEATS_MODEL, BEATS_FALLBACK];
 
 // Heat 3+ (Burn / Inferno) goes to its own chain.
