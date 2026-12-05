@@ -1526,7 +1526,7 @@ ${summaries.join("\n\n---\n\n")}`;
 }
 
 // ============================================
-// MANUSCRIPT ANALYSIS TOOLS
+// MANUSCRIPT ANALYSIS TOOLS - SUMMARY MODEL - 
 // ============================================
 
 // Special AI call for Claude Sonnet 4 (for analysis tools)
@@ -1549,7 +1549,7 @@ async function callClaudeForAnalysis(messages, maxTokens = 4000) {
         'X-Title': 'Devil Muse - Manuscript Analysis'
       },
       body: JSON.stringify({
-        model: "anthropic/claude-sonnet-4.6",
+        model: "x-ai/grok-4.20-multi-agent",
         messages: messages,
         temperature: 0.3, // Lower temp for analytical precision
         max_tokens: maxTokens
