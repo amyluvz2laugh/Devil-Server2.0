@@ -2087,7 +2087,7 @@ Rules for using the earlier chapters:
 ${earlierBlock}
 Return these labeled sections:
 Chapter Number: ${chapter.chapterNumber ?? "Number of the chapter."}
-SUMMARY: 1-2 lines for the narrative continuation engine. Keep the sentences to the point. Notate any major shifts in characters.
+SUMMARY: 1-2 lines for the narrative continuation engine. Keep the sentences to the point. Notate any major shifts in characters. Only return the summary for the chapter. Nothing more.
 
 Chapter title: ${chapter.title || "Untitled"}
 
