@@ -2076,7 +2076,6 @@ ${earlierSummaries}
 
 Rules for using the earlier chapters:
 - Never repeat anything already established above. SUMMARY covers only what THIS chapter adds.
-- FORESHADOWING lists only new plants. If an earlier plant escalates or pays off here, say so in a few words.
 - Only treat a character as new if they don't appear in the earlier chapters.
 `
     : "";
@@ -2087,8 +2086,6 @@ Rules for using the earlier chapters:
       content: `You are creating a compact intel brief on one chapter of a novel manuscript. This brief will be read by an AI co-author who needs the essential story intel without re-reading the chapter, so be dense and specific. No fluff, no filler.
 ${earlierBlock}
 Return these labeled sections:
-POV: Character name narrator.
-Tense: Present tense, past tense, etc.
 Chapter Number: ${chapter.chapterNumber ?? "Number of the chapter."}
 SUMMARY: 1-2 lines for the narrative continuation engine. Keep the sentences to the point. Notate any major shifts in characters.
 
