@@ -1484,6 +1484,7 @@ Rules for the current bible:
 - Add new information from the summaries and update anything that has changed.
 ` : "There is no bible yet, so create one from the summaries."}
 Use these labeled sections:
+STORY BIBLE: Label chapters (1-9) etc so the authors knows whats needs appending. 
 CHARACTERS: each main character's current status, goals, and key relationships.
 WORLD & RULES: established facts, settings, and rules of the world or magic.
 OPEN THREADS: unresolved plots, promises, and foreshadowing that hasn't paid off.
