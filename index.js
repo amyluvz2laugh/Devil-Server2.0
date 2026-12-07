@@ -38,7 +38,7 @@ const GEMINI_MODEL = "x-ai/grok-4.20-multi-agent"; // Tension model / world safe
 const ARGON_MODEL = "google/gemini-4-neon"; // Tension backup model / world safe / continuity safe
 const AION_MODEL = "aion-labs/aion-3.5"; // Obsession model /  spice safe / worldbuilding and continuity safe
 const DEEPSV4_MODEL = "deepseek/deepseek-v4.1-flash-1017"; // Backup Obsession model / gritty and unhinged / spice safe
-const GOOGLE_MODEL = "google/gemini-4-hydrogen";  // Surrender model / spice okay / filthy
+const GOOGLE_MODEL = "google/gemini-4-carbon";  // Surrender model / spice okay / filthy
 const COMMAND_R_MODEL = "google/gemini-3.8-flash"; // Surrender model fallback / spice okay / filthy
 
 // Beat Forge gets its own model, separate from Devil. Override in Railway Variables with BEATS_MODEL.
