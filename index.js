@@ -1550,7 +1550,7 @@ async function callClaudeForAnalysis(messages, maxTokens = 4000) {
         'X-Title': 'Devil Muse - Manuscript Analysis'
       },
       body: JSON.stringify({
-        model: "x-ai/grok-4.20-multi-agent",
+        model: "deepseek/deepseek-v4.1-flash-1017",
         messages: messages,
         temperature: 0.3, // Lower temp for analytical precision
         max_tokens: maxTokens
