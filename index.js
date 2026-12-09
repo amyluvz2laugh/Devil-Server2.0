@@ -388,7 +388,7 @@ async function getCatalystIntel(catalystTags) {
     console.log("⚡ Fetching catalyst intel:", catalystTag);
 
     const result = await queryWixCMS("Catalyst", {
-      title: { $contains: catalystTag }
+      title: { $eq: catalystTag }
     }, 1);
 
     if (!result.items || result.items.length === 0) {
@@ -396,7 +396,13 @@ async function getCatalystIntel(catalystTags) {
       return "";
     }
 
-    const catalystInfo = JSON.stringify(result.items[0].data, null, 2);
+    const found = result.items[0].data;
+    if (found.title !== catalystTag) {
+      console.log(`🚨 Catalyst mismatch: asked for ${catalystTag}, got ${found.title}`);
+      return "";
+    }
+
+    const catalystInfo = JSON.stringify(found, null, 2);
     console.log("✅ Catalyst intel:", catalystTag);
     return `=== CATALYST: ${catalystTag} ===\n${catalystInfo}`;
   }
@@ -404,7 +410,6 @@ async function getCatalystIntel(catalystTags) {
   const blocks = (await Promise.all(tags.map(fetchOne))).filter(Boolean);
   return blocks.join("\n\n");
 }
-
 
 // ============================================
 // CLEAN WIX ITEM DATA (strips system fields + empties)
