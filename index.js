@@ -346,26 +346,45 @@ async function getChatHistory(characterTags) {
 
 
 // ============================================
-// GET RELATED CHAPTERS (SUMMARIES) FROM WIX
+// GET RELATED CHAPTERS (SUMMARIES + STORY BIBLE) FROM WIX
 // ============================================
-async function getRelatedChapters(storyId) {
-  if (!storyId) return [];
+// How many of the most recent summaries to send (the bible covers the rest).
+const RECENT_SUMMARY_COUNT = 2;
 
-  const id = Array.isArray(storyId) ? storyId[0] : storyId;
-  console.log("📚 Fetching chapters for story:", id);
+async function getRelatedChapters(storyTags) {
+  if (!storyTags || storyTags.length === 0) return [];
+
+  const storyTag = Array.isArray(storyTags) ? storyTags[0] : storyTags;
+  console.log("📚 Fetching chapters with tag:", storyTag);
 
   const result = await queryWixCMS("Chapters", {
-    storyTag: { $eq: id }
-  }, 20);
+    storyTag: { $eq: storyTag }
+  }, 100);
 
   if (!result?.items?.length) return [];
 
-  console.log(`✅ Found ${result.items.length} related chapters`);
+  // Story bible lives on one of the Chapters records
+  const bibleItem = result.items.find(it => (it.data?.storyBible || "").trim());
+  const bible = bibleItem ? bibleItem.data.storyBible.trim() : "";
 
-  return result.items.map((item, i) => ({
-    title: `Chapter ${i + 1}`,
-    content: (item.data?.summary || "").substring(0, 800)
-  }));
+  // Oldest to newest so numbering stays right before trimming to the recent ones
+  const sorted = result.items
+    .filter(it => (it.data?.summary || "").trim())
+    .sort((a, b) => new Date(a.data?._createdDate).getTime() - new Date(b.data?._createdDate).getTime());
+
+  const chapters = sorted
+    .map((item, i) => ({
+      title: `Chapter ${i + 1}`,
+      content: item.data.summary.substring(0, 800)
+    }))
+    .slice(-RECENT_SUMMARY_COUNT);
+
+  if (bible) {
+    chapters.unshift({ title: "Story Bible", content: bible.substring(0, 6000) });
+  }
+
+  console.log(`✅ Sending ${chapters.length} items (bible: ${bible ? "yes" : "no"})`);
+  return chapters;
 }
 
 // ============================================
@@ -678,12 +697,18 @@ async function handleUnleash({ chapterContent, characterTags, storyTags, catalys
     getLorebookTags(lore)
   ]);
 
-  const chapterSummaries = relatedChapters
-    .filter(c => c.content)
-    .map(c => `${c.title}: ${c.content}`)
-    .join("\n\n");
+  const bible = relatedChapters.find(c => c.title === "Story Bible")?.content || "";
+
+const chapterSummaries = relatedChapters
+  .filter(c => c.content && c.title !== "Story Bible")
+  .map(c => `${c.title}: ${c.content}`)
+  .join("\n\n");
 
   let systemPrompt = "You are a dark, continuation engine. Continue the chapter from where it left off. Match the tone, style, and darkness of the existing text. Write 1-4 lines per paragraphs that flow naturally from the previous content. Make it sharp and tense. If User provides tags treat them as hard constraints and obey strictly. Do NOT add any preamble or explanation - start writing immediately where the story left off.";
+
+  if (bible) {
+  systemPrompt += `\n\nSTORY BIBLE (CANON, treat as established facts):\n${bible}`;
+}
 
   if (chapterSummaries) {
     systemPrompt += `\n\nSTORY SO FAR (CHAPTER SUMMARIES):\n${chapterSummaries}`;
@@ -714,6 +739,7 @@ console.log(`🐺 Feral mode: ${feralMode ? 'ON' : 'off'}`);
 
   return await callAI(messages, 0.85, 4000, 'unleash', feralMode ? FERAL_CHAIN : t.chain);
 }
+
 // ============================================
 // NO MERCY
 // ============================================
