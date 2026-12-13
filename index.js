@@ -600,8 +600,17 @@ app.post('/devil-pov', async (req, res) => {
       case 'chapter_summary':
         result = await handleChapterSummary(req.body);
         break;  
+        
       case 'story_bible':
         result = await handleStoryBible(req.body);
+        break;
+
+        case 'story_bible_update':
+        result = await handleStoryBibleUpdate(req.body);
+        break;
+        
+      case 'novel_bridge':
+        result = await handleNovelBridge(req.body);
         break;
         
       case 'consolidate_summaries':
@@ -1557,6 +1566,119 @@ ${summaries.join("\n\n---\n\n")}`;
   throw lastErr;
 }
 
+// ============================================
+// RUN BIBLE CHAIN HELPER
+// ============================================
+
+async function runBibleChain(prompt, maxTokens = 2000) {
+  let lastErr;
+  for (const model of BIBLE_CHAIN) {
+    try {
+      const aiRes = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`
+        },
+        body: JSON.stringify({
+          model,
+          max_tokens: maxTokens,
+          temperature: 0.3,
+          messages: [{ role: "user", content: prompt }]
+        })
+      });
+      if (!aiRes.ok) throw new Error(`OpenRouter responded ${aiRes.status}`);
+      const aiData = await aiRes.json();
+      const out = (aiData.choices?.[0]?.message?.content || "").trim();
+      if (!out) throw new Error("Empty response");
+      console.log(`✅ Generated with ${model}`);
+      return out;
+    } catch (e) {
+      console.error(`⚠️ Bible model ${model} failed:`, e.message);
+      lastErr = e;
+    }
+  }
+  throw lastErr;
+}
+
+// ============================================
+// STORY BIBLE UPDATE (last 4 chapters)
+// ============================================
+
+async function handleStoryBibleUpdate({ storyId, currentBible, recentSummaries }) {
+  console.log(`🩸 Updating story bible for story ${storyId}...`);
+
+  if (!storyId) throw new Error("storyId required");
+
+  const existing = (currentBible || "").trim();
+  if (!existing) throw new Error("No current bible to update");
+
+  const recent = (Array.isArray(recentSummaries) ? recentSummaries : [])
+    .map(r => ({ title: (r.title || "").trim(), summary: (r.summary || "").trim() }))
+    .filter(r => r.summary)
+    .slice(-4);
+
+  if (recent.length === 0) throw new Error("No recent chapter summaries");
+
+  const prompt = `You maintain a "story bible": a compact reference an AI co-author reads before writing every new chapter of a novel. The bible below already exists. Your job is to UPDATE it using the newest chapter summaries, not rebuild it.
+
+CURRENT STORY BIBLE (written and edited by the author):
+${existing}
+
+Rules:
+- Keep the bible's existing structure, section labels, and wording. Only change what the new chapters actually changed.
+- Never delete the author's rules, tone notes, or specifications.
+- Update character status, goals, and relationships that shifted.
+- Add new characters, facts, rules, and secrets the new chapters establish.
+- Move resolved threads out of OPEN THREADS (note the resolution briefly where relevant) and add new threads or foreshadowing.
+- Update who knows what under SECRETS.
+- Keep the chapter labels current (for example, extend "Chapters 1-9" to include the new chapters).
+- If a new summary contradicts the bible, trust the summary.
+- Do not invent anything. Only use what the bible or the summaries establish.
+- Stay dense and specific, under 700 words total.
+
+Return the FULL updated bible only, with no commentary before or after.
+
+NEWEST CHAPTER SUMMARIES (oldest to newest):
+${recent.map(r => `${r.title ? r.title + ":\n" : ""}${r.summary}`).join("\n\n---\n\n")}`;
+
+  return runBibleChain(prompt, 2500);
+}
+
+// ============================================
+// NOVEL BRIDGE (book one -> book two carry-over)
+// ============================================
+
+async function handleNovelBridge({ storyId, storyBible }) {
+  console.log(`🌉 Building novel bridge for story ${storyId}...`);
+
+  if (!storyId) throw new Error("storyId required");
+
+  const bible = (storyBible || "").trim();
+  if (!bible) throw new Error("Story bible is empty");
+
+  const prompt = `You are preparing a carry-over document for a sequel. The story bible below belongs to a COMPLETED book. Compress it into a compact "bridge" that gets attached to the story bible of book two, so an AI co-author knows exactly where things stand when the new book begins.
+
+COMPLETED BOOK'S STORY BIBLE:
+${bible}
+
+Use these labeled sections:
+WHERE THEY ENDED: each major character's status at the end of the book (alive/dead, location, power, allegiance, emotional state).
+RELATIONSHIPS: where every key relationship stands, including alliances, romances, and enmities.
+WORLD & RULES STILL IN FORCE: established facts, rules, and systems that carry into book two.
+UNRESOLVED THREADS & HOOKS: promises, mysteries, and foreshadowing that were never paid off.
+SECRETS: who knows what, and who doesn't, as the book closes.
+TONE & POV: voice, POV, and tense rules to keep consistent.
+
+Rules:
+- Spoilers are fine. This is for the author, not readers.
+- Drop anything that only mattered inside book one (resolved subplots, one-off scenes, minor characters who are done).
+- Be dense and specific. No filler. Stay under 400 words total.
+- Only use what the bible establishes. Do not invent anything.
+- Return the bridge only, with no commentary before or after.`;
+
+  return runBibleChain(prompt, 1500);
+}
 // ============================================
 // MANUSCRIPT ANALYSIS TOOLS - SUMMARY MODEL - 
 // ============================================
