@@ -533,6 +533,7 @@ app.get('/download-training-data', (req, res) => {
 // UNIFIED /devil-pov ENDPOINT - ALL ACTIONS
 // ============================================
 app.post('/devil-pov', async (req, res) => {
+  if (req.body.action === 'genesisTitles') return handleGenesisTitles(req, res);
   try {
     const startTime = Date.now();
     const { action = 'devilPOV' } = req.body;
@@ -2461,6 +2462,49 @@ res.json({ result: text });
         res.status(500).json({ error: e.message });
     }
 });
+
+// ============================================
+// GENESIS CHAMBER
+// ============================================
+async function handleGenesisTitles(req, res) {
+  const { mode, count, path, genres = [], tropes = [], spark = '' } = req.body;
+  const isSeries = mode === 'series';
+  const n = Math.min(Math.max(parseInt(count) || 3, 2), 5);
+
+  const shape = isSeries
+    ? `{"results":[{"seriesTitle":"...","books":[{"title":"...","tagline":"..."}]}]}`
+    : `{"results":[{"title":"...","tagline":"..."}]}`;
+
+  const messages = [
+    {
+      role: 'system',
+      content: 'You name books for dark, addictive fiction. You reply with ONLY valid JSON, no commentary, no code fences.'
+    },
+    {
+      role: 'user',
+      content: `Genres: ${genres.join(', ') || 'any'}
+Tropes: ${tropes.join(', ') || 'any'}
+Author's notes (${path || 'unwritten'}): ${spark || 'none'}
+
+Give exactly 5 ${isSeries
+  ? `series concepts. Each has a seriesTitle and exactly ${n} books, each with its own title and a one-line tagline`
+  : 'novel titles, each with one one-line tagline'}.
+Titles: short, memorable, no cliches like "Shadows of..." unless earned. Taglines: one sentence, under 15 words, a hook not a summary.
+If the notes already contain a title, include fresh variations on it.
+Shape: ${shape}`
+    }
+  ];
+
+  try {
+    const text = await callAI(messages, 1.0, 1500, 'genesisTitles');
+    const parsed = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
+    if (!parsed.results?.length) throw new Error('no results');
+    res.json({ results: parsed.results.slice(0, 5) });
+  } catch (e) {
+    console.error('genesisTitles failed:', e.message);
+    res.status(500).json({ error: 'forge failed' });
+  }
+}
 
 // ============================================
 // START SERVER
