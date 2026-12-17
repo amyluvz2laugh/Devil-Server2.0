@@ -534,6 +534,7 @@ app.get('/download-training-data', (req, res) => {
 // ============================================
 app.post('/devil-pov', async (req, res) => {
   if (req.body.action === 'genesisTitles') return handleGenesisTitles(req, res);
+  if (req.body.action === 'genesisCharacters') return handleGenesisCharacters(req, res);
   try {
     const startTime = Date.now();
     const { action = 'devilPOV' } = req.body;
@@ -2502,6 +2503,52 @@ Shape: ${shape}`
     res.json({ results: parsed.results.slice(0, 5) });
   } catch (e) {
     console.error('genesisTitles failed:', e.message);
+    res.status(500).json({ error: 'forge failed' });
+  }
+}
+
+async function handleGenesisCharacters(req, res) {
+  const { ctx = {}, slots = [], existing = [] } = req.body;
+
+  const story = (ctx.story || []).map(b => `${b.title} ${b.storyTag || ''}: ${b.tagline || ''}`).join(' | ') || 'untitled';
+  const slotText = slots.map((s, i) =>
+    `Character ${i + 1}: role ${s.role}; personality: ${(s.personality || []).join(', ') || 'open'}; social standing: ${s.standing || 'open'}; moral alignment: ${s.alignment || 'open'}; motivations: ${(s.motivations || []).join(', ') || 'open'}`
+  ).join('\n');
+  const existingText = existing.length
+    ? `\nAlready created, so contrast or complement them and never duplicate: ${existing.map(e => `${e.name} (${e.role}; ${e.personality})`).join(' | ')}`
+    : '';
+
+  const messages = [
+    { role: 'system', content: 'You create short, usable character dossiers for dark fiction. You reply with ONLY valid JSON, no commentary, no code fences.' },
+    {
+      role: 'user',
+      content: `Book: ${story}
+Genres: ${(ctx.genres || []).join(', ') || 'any'}
+Tropes: ${(ctx.tropes || []).join(', ') || 'any'}
+Author's notes: ${ctx.spark || 'none'}
+
+Create exactly ${slots.length} character(s):
+${slotText}${existingText}
+
+Style: short, punchy fragments separated by semicolons, 1-2 lines per field, a base the author can build on. Names should suit the genre and setting and avoid the most overused dark romance names unless they truly fit.
+Format example only (do NOT reuse this name or details):
+Appearance: Dark, tousled hair; piercing green eyes; tall, athletic; tailored suits; small scars hint at past fights.
+Personality: Predator disguised as a gentleman; charismatic, calculating; switches from seductive charm to menace in seconds.
+Current State: Emotionally unhinged, tactically precise, touch-her-and-die possessiveness.
+Motivations: Absolute control over his domain; tests others to measure loyalty; obsessive.
+"tone" must be 4-6 comma-separated single words, since they display as tags (example: "Calm, Deliberate, Dominant, Flirtatious, Profane").
+
+Reply with ONLY: {"characters":[{"fullName":"","appearance":"","personality":"","tone":"","currentState":"","motivations":""}]} in the same order as above.`
+    }
+  ];
+
+  try {
+    const text = await callAI(messages, 1.0, 2200, 'genesisCharacters');
+    const parsed = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
+    if (!parsed.characters || parsed.characters.length < slots.length) throw new Error('short');
+    res.json({ characters: parsed.characters.slice(0, slots.length) });
+  } catch (e) {
+    console.error('genesisCharacters failed:', e.message);
     res.status(500).json({ error: 'forge failed' });
   }
 }
