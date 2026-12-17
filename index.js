@@ -2511,9 +2511,16 @@ async function handleGenesisCharacters(req, res) {
   const { ctx = {}, slots = [], existing = [] } = req.body;
 
   const story = (ctx.story || []).map(b => `${b.title} ${b.storyTag || ''}: ${b.tagline || ''}`).join(' | ') || 'untitled';
-  const slotText = slots.map((s, i) =>
-    `Character ${i + 1}: role ${s.role}; personality: ${(s.personality || []).join(', ') || 'open'}; social standing: ${s.standing || 'open'}; moral alignment: ${s.alignment || 'open'}; motivations: ${(s.motivations || []).join(', ') || 'open'}`
-  ).join('\n');
+  const slotText = slots.map((s, i) => {
+  const lockedText = s.locked && Object.keys(s.locked).length
+    ? `\n  Fixed fields (keep exactly, build around them): ${Object.entries(s.locked).map(([k, v]) => `${k}: ${v}`).join(' | ')}`
+    : '';
+  return `Character ${i + 1}: role ${s.role}; social standing: ${s.standing || 'open'}; moral alignment: ${s.alignment || 'open'}
+  Mask (the personality they show): ${(s.mask || []).join(', ') || 'open'}
+  Truth (hidden underneath): ${(s.hidden || []).join(', ') || 'open'}
+  Wound: ${(s.wound || []).join(', ') || 'open'}; Fear: ${(s.fear || []).join(', ') || 'open'}
+  Motivations: ${(s.motivations || []).join(', ') || 'open'}${lockedText}`;
+}).join('\n');
   const existingText = existing.length
     ? `\nAlready created, so contrast or complement them and never duplicate: ${existing.map(e => `${e.name} (${e.role}; ${e.personality})`).join(' | ')}`
     : '';
@@ -2536,7 +2543,8 @@ Appearance: Dark, tousled hair; piercing green eyes; tall, athletic; tailored su
 Personality: Predator disguised as a gentleman; charismatic, calculating; switches from seductive charm to menace in seconds.
 Current State: Emotionally unhinged, tactically precise, touch-her-and-die possessiveness.
 Motivations: Absolute control over his domain; tests others to measure loyalty; obsessive.
-"tone" must be 4-6 comma-separated single words, since they display as tags (example: "Calm, Deliberate, Dominant, Flirtatious, Profane").
+"tone" must be 4-6 comma-separated single words, since they display as tags (example: "Calm, Deliberate, Dominant, Flirtatious, Profane"). 
+Personality shows the mask first, then lets the hidden truth leak through. Weave the wound and fear into Current State and Motivations without naming them as labels.
 
 Reply with ONLY: {"characters":[{"fullName":"","appearance":"","personality":"","tone":"","currentState":"","motivations":""}]} in the same order as above.`
     }
