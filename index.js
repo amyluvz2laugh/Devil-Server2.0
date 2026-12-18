@@ -536,6 +536,7 @@ app.post('/devil-pov', async (req, res) => {
   if (req.body.action === 'genesisTitles') return handleGenesisTitles(req, res);
   if (req.body.action === 'genesisCharacters') return handleGenesisCharacters(req, res);
   if (req.body.action === 'genesisTagline') return handleGenesisTagline(req, res);
+  if (req.body.action === 'genesisSideCharacters') return handleGenesisSideCharacters(req, res);
   try {
     const startTime = Date.now();
     const { action = 'devilPOV' } = req.body;
@@ -2583,6 +2584,55 @@ Write ONE tagline: under 15 words, a hook not a summary.`
     res.json({ tagline });
   } catch (e) {
     console.error('genesisTagline failed:', e.message);
+    res.status(500).json({ error: 'forge failed' });
+  }
+}
+
+async function handleGenesisSideCharacters(req, res) {
+  const { ctx = {}, mains = [], kinds = ['conflict', 'conflict', 'regular'], anchor = null, existing = [] } = req.body;
+
+  const story = (ctx.story || []).map(b => `${b.title} ${b.storyTag || ''}: ${b.tagline || ''}`).join(' | ') || 'untitled';
+  const mainText = mains.map(m => `${m.name} (${m.role}): ${m.personality || ''} Tone: ${m.tone || ''}`).join('\n') || 'none';
+  const kindText = kinds.map((k, i) => `Character ${i + 1}: ${k === 'conflict'
+    ? 'HAS a conflict driver, a tension, secret, rivalry or obsession that can strain loyalties and cause plot trouble'
+    : 'is a REGULAR side character with NO conflict driver (leave "conflict" empty)'}`).join('\n');
+  const anchorText = anchor
+    ? `Every character here orbits ${anchor}.`
+    : 'Attach each character to ONE main character (the "anchor"). Split them however serves the story: two for one main and one for the other, or all three for one.';
+
+  const messages = [
+    { role: 'system', content: 'You create basic side characters for dark fiction. You reply with ONLY valid JSON, no commentary, no code fences.' },
+    {
+      role: 'user',
+      content: `Book: ${story}
+Genres: ${(ctx.genres || []).join(', ') || 'any'}
+Tropes: ${(ctx.tropes || []).join(', ') || 'any'}
+Author's notes: ${(ctx.spark || 'none').slice(0, 1500)}
+
+Main characters:
+${mainText}
+${existing.length ? `\nAlready used, do not duplicate these names or roles: ${existing.join(', ')}` : ''}
+
+Create exactly ${kinds.length} side character(s):
+${kindText}
+${anchorText}
+
+Keep profiles BASIC so the author can build on them: "role" is one or two short lines (job, skills, personality, history); "vibe" is one line, ideally how they mirror or contrast their anchor; "conflict" is one or two lines. Names should suit the genre and setting.
+Format example only (do NOT reuse these names or details):
+Name: Mara Vilinci. Role: Information broker and infiltration specialist; seductive intelligence with razor sarcasm; ex-MI6 defector. Vibe: The heroine's mirror image in intellect and manipulation. Conflict: Loyal until it's no longer fun; her obsession with the hero is starting to show.
+"tone" is 4-6 comma-separated single words, since they display as tags.
+
+Reply with ONLY: {"characters":[{"name":"","anchor":"","role":"","vibe":"","conflict":"","tone":""}]} in the same order as above.`
+    }
+  ];
+
+  try {
+    const text = await callAI(messages, 1.0, 1500, 'genesisSideCharacters');
+    const parsed = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
+    if (!parsed.characters || !parsed.characters.length) throw new Error('empty');
+    res.json({ characters: parsed.characters.slice(0, kinds.length) });
+  } catch (e) {
+    console.error('genesisSideCharacters failed:', e.message);
     res.status(500).json({ error: 'forge failed' });
   }
 }
