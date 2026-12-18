@@ -535,6 +535,7 @@ app.get('/download-training-data', (req, res) => {
 app.post('/devil-pov', async (req, res) => {
   if (req.body.action === 'genesisTitles') return handleGenesisTitles(req, res);
   if (req.body.action === 'genesisCharacters') return handleGenesisCharacters(req, res);
+  if (req.body.action === 'genesisTagline') return handleGenesisTagline(req, res);
   try {
     const startTime = Date.now();
     const { action = 'devilPOV' } = req.body;
@@ -2557,6 +2558,31 @@ Reply with ONLY: {"characters":[{"fullName":"","appearance":"","personality":"",
     res.json({ characters: parsed.characters.slice(0, slots.length) });
   } catch (e) {
     console.error('genesisCharacters failed:', e.message);
+    res.status(500).json({ error: 'forge failed' });
+  }
+}
+
+async function handleGenesisTagline(req, res) {
+  const { ctx = {}, title = '', current = '', siblings = [] } = req.body;
+  const messages = [
+    { role: 'system', content: 'You write one-line book taglines for dark fiction. Reply with ONLY the tagline text, no quotes, no commentary.' },
+    {
+      role: 'user',
+      content: `Title: ${title}
+Genres: ${(ctx.genres || []).join(', ') || 'any'}
+Tropes: ${(ctx.tropes || []).join(', ') || 'any'}
+Premise notes: ${(ctx.spark || 'none').slice(0, 1500)}
+${siblings.length ? `Other books in this series (keep it a family, not a copy): ${siblings.join(', ')}\n` : ''}${current ? `Current tagline (give a fresh angle, do not repeat it): ${current}\n` : ''}
+Write ONE tagline: under 15 words, a hook not a summary.`
+    }
+  ];
+  try {
+    const text = await callAI(messages, 1.0, 120, 'genesisTagline');
+    const tagline = text.trim().split('\n')[0].replace(/^["“]|["”]$/g, '');
+    if (!tagline) throw new Error('empty');
+    res.json({ tagline });
+  } catch (e) {
+    console.error('genesisTagline failed:', e.message);
     res.status(500).json({ error: 'forge failed' });
   }
 }
