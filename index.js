@@ -2468,6 +2468,32 @@ res.json({ result: text });
 });
 
 // ============================================
+// GENESIS CHAMBER HELPER FUNCTION
+// ============================================
+
+function parseJSONLoose(text) {
+  if (!text) throw new Error('empty response');
+  let s = text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1);
+  try { return JSON.parse(s); } catch (e) {}
+  s = s.replace(/[\r\n\t]+/g, ' ').replace(/,\s*([}\]])/g, '$1');
+  return JSON.parse(s);
+}
+
+async function callJSON(messages, temp, maxTokens, label) {
+  let lastErr;
+  for (let i = 0; i < 3; i++) {
+    try {
+      const text = await callAI(messages, temp, maxTokens, label);
+      return parseJSONLoose(text);
+    } catch (e) {
+      lastErr = e;
+      console.error(`${label} attempt ${i + 1} failed:`, e.message);
+    }
+  }
+  throw lastErr;
+}
+
+// ============================================
 // GENESIS CHAMBER
 // ============================================
 async function handleGenesisTitles(req, res) {
@@ -2682,21 +2708,20 @@ ${guide}
 ${pickRule}
 Every item has: "kind", "title" (a short evocative name), "summary" (2-4 sentences, no bullet points, do not repeat the title), "points" (an array of 4-5 short punchy fragments, like known traits, specific rules, or telling details), plus the extra fields for its kind.
 Build lore that ties into the cast and the genre, with real hooks for conflict. Keep it basic so the author can build on it.
-Format example only (do NOT reuse these names): THE ITALIANS, led by Giovanni "Joey" Moretti, an established mafia family controlling the city's South Side. Summary: deeply rooted in family traditions, longstanding relationships and neighborhood loyalty. Points: Family above everything; Fiercely loyal and deeply territorial; Hospitality with a side of intimidation; Never forget a favor or a betrayal.
+Format example only (do NOT reuse these names): THE ITALIANS, led by Giovanni 'Joey' Moretti, an established mafia family controlling the city's South Side. Summary: deeply rooted in family traditions, longstanding relationships and neighborhood loyalty. Points: Family above everything; Fiercely loyal and deeply territorial; Hospitality with a side of intimidation; Never forget a favor or a betrayal. Inside text values never use double quotes (use single quotes instead), and never put line breaks inside a value.
 
 Reply with ONLY: {"items":[{...}]}`
     }
   ];
 
   try {
-    const text = await callAI(messages, 1.0, 2500, 'genesisLore');
-    const parsed = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
-    if (!parsed.items || !parsed.items.length) throw new Error('empty');
-    res.json({ items: parsed.items.slice(0, count) });
-  } catch (e) {
-    console.error('genesisLore failed:', e.message);
-    res.status(500).json({ error: 'forge failed' });
-  }
+  const parsed = await callJSON(messages, 1.0, 2500, 'genesisLore');
+  if (!parsed.items || !parsed.items.length) throw new Error('empty items');
+  res.json({ items: parsed.items.slice(0, count) });
+} catch (e) {
+  console.error('genesisLore failed:', e.message);
+  res.status(500).json({ error: 'forge failed' });
+}
 }
 
 // ============================================
