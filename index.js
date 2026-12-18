@@ -537,6 +537,7 @@ app.post('/devil-pov', async (req, res) => {
   if (req.body.action === 'genesisCharacters') return handleGenesisCharacters(req, res);
   if (req.body.action === 'genesisTagline') return handleGenesisTagline(req, res);
   if (req.body.action === 'genesisSideCharacters') return handleGenesisSideCharacters(req, res);
+  if (req.body.action === 'genesisLore') return handleGenesisLore(req, res);
   try {
     const startTime = Date.now();
     const { action = 'devilPOV' } = req.body;
@@ -2633,6 +2634,67 @@ Reply with ONLY: {"characters":[{"name":"","anchor":"","role":"","vibe":"","conf
     res.json({ characters: parsed.characters.slice(0, kinds.length) });
   } catch (e) {
     console.error('genesisSideCharacters failed:', e.message);
+    res.status(500).json({ error: 'forge failed' });
+  }
+}
+
+
+async function handleGenesisLore(req, res) {
+  const { ctx = {}, allowed = [], count = 3, cast = [], existing = [] } = req.body;
+
+  const story = (ctx.story || []).map(b => `${b.title} ${b.storyTag || ''}: ${b.tagline || ''}`).join(' | ') || 'untitled';
+  const castText = cast.map(c => `${c.name} (${c.role}): ${(c.note || '').slice(0, 160)}`).join('\n') || 'none';
+
+  const GUIDE = {
+    organizations: 'a faction, syndicate, family, order or crew. Extra fields: "leader" (a cast member if one truly fits, otherwise a NEW full name), "members" (0-3 cast names), "territory" (true or false)',
+    locations: 'a territory, district or place of power. Extra fields: "characters" (cast names tied to it)',
+    laws: 'a set of laws, codes or rules people live under. Extra fields: "appliesTo" (cast names), "consequence" (what happens when they are broken)',
+    bloodlines: 'a bloodline or lineage. Extra fields: "origin" (one or two sentences), "heir" (a cast name or a new name), "members" (cast names)',
+    systems: 'a magic system. Extra fields: "rules" (the basic rule), "limits" (the limitation or cost), "users" (cast names)',
+    rituals: 'a ritual or rite. Extra fields: "characters" (cast names tied to it)',
+    secrets: 'a secret that drives plot. Extra fields: "knownBy" (cast names), "reveal" (what happens if it comes out)',
+    myths: 'a myth or piece of buried history. No extra fields',
+    symbols: 'a symbol, sigil or recurring motif. Extra fields: "characters" (cast names tied to it)'
+  };
+  const guide = allowed.map(k => `- ${k}: ${GUIDE[k] || ''}`).join('\n');
+  const pickRule = count === 1
+    ? `Create exactly 1 item of kind "${allowed[0]}".`
+    : allowed.length === count
+      ? `Create exactly ${count} items, one of each kind listed.`
+      : `Create exactly ${count} items with DIFFERENT kinds chosen from the list. Pick the ones that best fit the genre mix.`;
+
+  const messages = [
+    { role: 'system', content: 'You build lore and worldbuilding for dark fiction. You reply with ONLY valid JSON, no commentary, no code fences.' },
+    {
+      role: 'user',
+      content: `Book: ${story}
+Genres: ${(ctx.genres || []).join(', ') || 'any'}
+Tropes: ${(ctx.tropes || []).join(', ') || 'any'}
+Author's notes: ${(ctx.spark || 'none').slice(0, 1500)}
+
+Cast (use these exact names for any character links):
+${castText}
+${existing.length ? `\nAlready used, do not repeat: ${existing.join(', ')}` : ''}
+
+Allowed kinds:
+${guide}
+
+${pickRule}
+Every item has: "kind", "title" (a short evocative name), "summary" (2-4 sentences, no bullet points, do not repeat the title), "points" (an array of 4-5 short punchy fragments, like known traits, specific rules, or telling details), plus the extra fields for its kind.
+Build lore that ties into the cast and the genre, with real hooks for conflict. Keep it basic so the author can build on it.
+Format example only (do NOT reuse these names): THE ITALIANS, led by Giovanni "Joey" Moretti, an established mafia family controlling the city's South Side. Summary: deeply rooted in family traditions, longstanding relationships and neighborhood loyalty. Points: Family above everything; Fiercely loyal and deeply territorial; Hospitality with a side of intimidation; Never forget a favor or a betrayal.
+
+Reply with ONLY: {"items":[{...}]}`
+    }
+  ];
+
+  try {
+    const text = await callAI(messages, 1.0, 2500, 'genesisLore');
+    const parsed = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
+    if (!parsed.items || !parsed.items.length) throw new Error('empty');
+    res.json({ items: parsed.items.slice(0, count) });
+  } catch (e) {
+    console.error('genesisLore failed:', e.message);
     res.status(500).json({ error: 'forge failed' });
   }
 }
