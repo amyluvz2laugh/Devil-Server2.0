@@ -2865,9 +2865,22 @@ Each option has four fields, one or two sentences each:
 "conflict" (the central conflict, the problem driving the novel), "direction" (what kind of story unfolds from that conflict), "stakes" (what the main characters stand to lose), "opposing" (the initial opposing force).
 ${rules}
 Reply with ONLY: {"options":[{"conflict":"","direction":"","stakes":"","opposing":""},{"conflict":"","direction":"","stakes":"","opposing":""}]}`;
-  } else if (step === 'beats') {
-    tokens = 2800;
-    prompt = `${base}
+ } else if (step === 'beats') {
+  tokens = 3500;
+  prompt = `${base}
+
+${status}
+${steer}
+Nothing survives unchanged. ${extend
+    ? 'Create TWO options for the NEXT sequence of 3 beats, continuing directly after the beats so far. Do not repeat or restart anything already written.'
+    : 'Create TWO options for the first sequence of 3 beats, covering CHAPTER ONE.'} Option 2 must take a meaningfully different route.
+Each option is ONE SEQUENCE with:
+"purpose": an array of 2-3 short lines, the CORE PURPOSE of the sequence, what it accomplishes for the story (like: She doesn't attack. She removes what they were counting on, cleanly and without spectacle.)
+"beats": exactly 3 that escalate and each permanently changes something. Each beat has "title" (3-6 words that read like an action, e.g. She Identifies the Target), "move" (an array of 2-3 short lines describing what happens), "dialogue" (an array of EXACTLY 2 lines, each starting with the name of a speaking character from the cast and a colon, then what they say in curly quotes), "intensity" (an integer 1-5).
+"subplots": exactly 2, each with "title", "description" (one or two lines), "ties" (an array of cast or lore names it connects to), "beat" (1, 2 or 3, which beat it hooks onto).
+Use curly quotes for spoken words and never straight double quotes. ${rules}
+Reply with ONLY: {"options":[{"purpose":[""],"beats":[{"title":"","move":[""],"dialogue":["",""],"intensity":3}],"subplots":[{"title":"","description":"","ties":[],"beat":1}]},{"purpose":[],"beats":[],"subplots":[]}]}`;
+} else {
 
 ${status}
 ${steer}
