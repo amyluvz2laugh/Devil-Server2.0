@@ -30,7 +30,7 @@ const WIX_ACCOUNT_ID = process.env.WIX_ACCOUNT_ID;
 const WIX_SITE_ID = process.env.WIX_SITE_ID;
 
 // Model configuration
-const MUSE_MODEL      = "meta/muse-spark-1.3"; // chaste model / world building okay / continuity A1
+const MUSE_MODEL      = "x-ai/grok-4.20-multi-agent"; // chaste model / world building okay / continuity A1
 const LLAMA_MODEL     = "meta-llama/llama-4-scout"; // backup chaste model - might swap / world building okay / continuity A1
 const GROK_MODEL      = "x-ai/grok-4.6"; // Feral model / gritty and unhinged / spice safe
 const GROKCHAIN_MODEL      = "x-ai/grok-4.7"; // Feral model backup / gritty and unhinged / spice safe
