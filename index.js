@@ -541,6 +541,7 @@ app.post('/devil-pov', async (req, res) => {
   if (req.body.action === 'genesisSideFromNotes') return handleGenesisSideFromNotes(req, res);
   if (req.body.action === 'genesisDig') return handleGenesisDig(req, res);
   if (req.body.action === 'genesisLoreDig') return handleGenesisLoreDig(req, res);
+  if (req.body.action === 'genesisArchitect') return handleGenesisArchitect(req, res);
   try {
     const startTime = Date.now();
     const { action = 'devilPOV' } = req.body;
@@ -2821,6 +2822,68 @@ Reply with ONLY: {"suggestions":[{"label":"","text":""}]}` }
     res.json({ suggestions: parsed.suggestions.slice(0, 3) });
   } catch (e) {
     console.error('genesisLoreDig failed:', e.message);
+    res.status(500).json({ error: 'forge failed' });
+  }
+}
+
+async function handleGenesisArchitect(req, res) {
+  const { step = 'foundation', ctx = {} } = req.body;
+  const lore = (ctx.lore || []).map(l => `${l.title} (${l.kind})`).join(', ') || 'none';
+  const f = ctx.plot && ctx.plot.foundation;
+  const chosen = f
+    ? `Chosen plot foundation:\nCentral conflict: ${f.conflict}\nDirection: ${f.direction}\nStakes: ${f.stakes}\nOpposing force: ${f.opposing}`
+    : '';
+  const beats = ctx.plot && ctx.plot.beats
+    ? `Chosen chapter one beats:\n${ctx.plot.beats.map((b, i) => `${i + 1}. ${b.title}: ${b.description}`).join('\n')}`
+    : '';
+  const base = `${genesisCtx(ctx)}\nLore: ${lore}`;
+  const rules = 'Never use double quotes inside text values and never put line breaks inside a value.';
+
+  let prompt, tokens;
+  if (step === 'foundation') {
+    tokens = 1500;
+    prompt = `${base}
+
+Every story needs something worth destroying. Create TWO distinctly different plot foundation options for this book. Option 2 must take a meaningfully different angle (a different driving problem or a different opposing force). Both must fit the genres, tropes, cast and lore.
+Each option has four fields, one or two sentences each:
+"conflict" (the central conflict, the problem driving the novel), "direction" (what kind of story unfolds from that conflict), "stakes" (what the main characters stand to lose), "opposing" (the initial opposing force).
+${rules}
+Reply with ONLY: {"options":[{"conflict":"","direction":"","stakes":"","opposing":""},{"conflict":"","direction":"","stakes":"","opposing":""}]}`;
+  } else if (step === 'beats') {
+    tokens = 2800;
+    prompt = `${base}
+
+${chosen}
+
+Nothing survives unchanged. Create TWO options for CHAPTER ONE. Option 2 must take a meaningfully different route through the chapter.
+Each option has exactly 3 "beats" that escalate and each permanently changes something: "title" (2-5 words), "description" (one or two sentences), "intensity" (an integer 1-5, how intense the beat is).
+Each option also has exactly 2 "subplots": "title", "description" (one or two lines), "ties" (an array of cast or lore names it connects to), "beat" (1, 2 or 3, which beat it hooks onto).
+${rules}
+Reply with ONLY: {"options":[{"beats":[{"title":"","description":"","intensity":3}],"subplots":[{"title":"","description":"","ties":[],"beat":1}]},{"beats":[],"subplots":[]}]}`;
+  } else {
+    tokens = 1100;
+    prompt = `${base}
+
+${chosen}
+${beats}
+
+Create a basic story bible the author will keep adding to as they write. Exactly four sections, each ONE or TWO short lines, drawn from everything above:
+"characters" (the key people and the one thing to remember about each), "world" (the rules and places that matter), "threads" (open questions and promises the book must pay off), "secrets" (what is hidden and from whom).
+Do NOT include tone or POV, the author decides those.
+${rules}
+Reply with ONLY: {"bible":{"characters":"","world":"","threads":"","secrets":""}}`;
+  }
+
+  const messages = [
+    { role: 'system', content: 'You are a plot architect for dark fiction. Reply with ONLY valid JSON, no commentary, no code fences.' },
+    { role: 'user', content: prompt }
+  ];
+  try {
+    const parsed = await callJSON(messages, 1.0, tokens, 'genesisArchitect');
+    if (step === 'bible' ? !parsed.bible : !(parsed.options || []).length) throw new Error('empty');
+    res.json(parsed);
+  } catch (e) {
+    console.error('genesisArchitect failed:', e.message);
     res.status(500).json({ error: 'forge failed' });
   }
 }
