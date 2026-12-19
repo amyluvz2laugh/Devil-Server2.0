@@ -2827,24 +2827,39 @@ Reply with ONLY: {"suggestions":[{"label":"","text":""}]}` }
 }
 
 async function handleGenesisArchitect(req, res) {
-  const { step = 'foundation', ctx = {}, direction = '' } = req.body;
+  const { step = 'foundation', ctx = {}, direction = '', extend = false } = req.body;
   const lore = (ctx.lore || []).map(l => `${l.title} (${l.kind})`).join(', ') || 'none';
-  const f = ctx.plot && ctx.plot.foundation;
+  const p = ctx.plot || {};
+  const f = p.foundation;
   const chosen = f
-    ? `Chosen plot foundation:\nCentral conflict: ${f.conflict}\nDirection: ${f.direction}\nStakes: ${f.stakes}\nOpposing force: ${f.opposing}`
+    ? `Plot foundation:\nCentral conflict: ${f.conflict}\nDirection: ${f.direction}\nStakes: ${f.stakes}\nOpposing force: ${f.opposing}`
     : '';
-  const beats = ctx.plot && ctx.plot.beats
-    ? `Chosen chapter one beats:\n${ctx.plot.beats.map((b, i) => `${i + 1}. ${b.title}: ${b.description}`).join('\n')}`
-    : '';
+  const beatsSoFar = (p.beats || []).map((b, i) => `${i + 1}. ${b.title}: ${b.description}`).join('\n');
+  const subsSoFar = (p.subplots || []).map(s => `${s.title}: ${s.description}`).join('\n');
+  const status = extend
+    ? `The story is already underway.\n${chosen}\nBeats so far:\n${beatsSoFar || 'none'}\nSubplots so far:\n${subsSoFar || 'none'}\n`
+    : chosen;
   const base = `${genesisCtx(ctx)}\nLore: ${lore}`;
   const rules = 'Never use double quotes inside text values and never put line breaks inside a value.';
-  const steer = direction.trim() ? `The author's direction (follow it closely, it overrides your own instincts): ${direction.trim().slice(0, 800)}\n` : '';
+  const steer = direction.trim()
+    ? `The author's direction (follow it closely, it overrides your own instincts): ${direction.trim().slice(0, 800)}\n`
+    : '';
+
   let prompt, tokens;
   if (step === 'foundation') {
     tokens = 1500;
-    prompt = `${base}
-    ${steer}
+    prompt = extend
+      ? `${base}
 
+${status}
+${steer}
+Create TWO options for how the plot foundation has EVOLVED from here, given what has happened and the author's direction: the central conflict may have escalated or shifted, the stakes risen, a new opposing force emerged. Neither option may simply repeat the current foundation. Option 2 must take a meaningfully different angle.
+Each option has four fields, one or two sentences each:
+"conflict", "direction", "stakes", "opposing".
+${rules}
+Reply with ONLY: {"options":[{"conflict":"","direction":"","stakes":"","opposing":""},{"conflict":"","direction":"","stakes":"","opposing":""}]}`
+      : `${base}
+${steer}
 Every story needs something worth destroying. Create TWO distinctly different plot foundation options for this book. Option 2 must take a meaningfully different angle (a different driving problem or a different opposing force). Both must fit the genres, tropes, cast and lore.
 Each option has four fields, one or two sentences each:
 "conflict" (the central conflict, the problem driving the novel), "direction" (what kind of story unfolds from that conflict), "stakes" (what the main characters stand to lose), "opposing" (the initial opposing force).
@@ -2854,12 +2869,13 @@ Reply with ONLY: {"options":[{"conflict":"","direction":"","stakes":"","opposing
     tokens = 2800;
     prompt = `${base}
 
-${chosen}
+${status}
 ${steer}
-
-Nothing survives unchanged. Create TWO options for CHAPTER ONE. Option 2 must take a meaningfully different route through the chapter.
+Nothing survives unchanged. ${extend
+      ? 'Create TWO options for the NEXT 3 beats, continuing directly after the beats so far. Do not repeat or restart anything already written.'
+      : 'Create TWO options for CHAPTER ONE.'} Option 2 must take a meaningfully different route.
 Each option has exactly 3 "beats" that escalate and each permanently changes something: "title" (2-5 words), "description" (one or two sentences), "intensity" (an integer 1-5, how intense the beat is).
-Each option also has exactly 2 "subplots": "title", "description" (one or two lines), "ties" (an array of cast or lore names it connects to), "beat" (1, 2 or 3, which beat it hooks onto).
+Each option also has exactly 2 "subplots": "title", "description" (one or two lines), "ties" (an array of cast or lore names it connects to), "beat" (1, 2 or 3, which of the three beats it hooks onto).
 ${rules}
 Reply with ONLY: {"options":[{"beats":[{"title":"","description":"","intensity":3}],"subplots":[{"title":"","description":"","ties":[],"beat":1}]},{"beats":[],"subplots":[]}]}`;
   } else {
@@ -2867,7 +2883,8 @@ Reply with ONLY: {"options":[{"beats":[{"title":"","description":"","intensity":
     prompt = `${base}
 
 ${chosen}
-${beats}
+Beats:
+${beatsSoFar || 'none'}
 
 Create a basic story bible the author will keep adding to as they write. Exactly four sections, each ONE or TWO short lines, drawn from everything above:
 "characters" (the key people and the one thing to remember about each), "world" (the rules and places that matter), "threads" (open questions and promises the book must pay off), "secrets" (what is hidden and from whom).
