@@ -2827,7 +2827,7 @@ Reply with ONLY: {"suggestions":[{"label":"","text":""}]}` }
 }
 
 async function handleGenesisArchitect(req, res) {
-  const { step = 'foundation', ctx = {} } = req.body;
+  const { step = 'foundation', ctx = {}, direction = '' } = req.body;
   const lore = (ctx.lore || []).map(l => `${l.title} (${l.kind})`).join(', ') || 'none';
   const f = ctx.plot && ctx.plot.foundation;
   const chosen = f
@@ -2838,11 +2838,12 @@ async function handleGenesisArchitect(req, res) {
     : '';
   const base = `${genesisCtx(ctx)}\nLore: ${lore}`;
   const rules = 'Never use double quotes inside text values and never put line breaks inside a value.';
-
+  const steer = direction.trim() ? `The author's direction (follow it closely, it overrides your own instincts): ${direction.trim().slice(0, 800)}\n` : '';
   let prompt, tokens;
   if (step === 'foundation') {
     tokens = 1500;
     prompt = `${base}
+    ${steer}
 
 Every story needs something worth destroying. Create TWO distinctly different plot foundation options for this book. Option 2 must take a meaningfully different angle (a different driving problem or a different opposing force). Both must fit the genres, tropes, cast and lore.
 Each option has four fields, one or two sentences each:
@@ -2854,6 +2855,7 @@ Reply with ONLY: {"options":[{"conflict":"","direction":"","stakes":"","opposing
     prompt = `${base}
 
 ${chosen}
+${steer}
 
 Nothing survives unchanged. Create TWO options for CHAPTER ONE. Option 2 must take a meaningfully different route through the chapter.
 Each option has exactly 3 "beats" that escalate and each permanently changes something: "title" (2-5 words), "description" (one or two sentences), "intensity" (an integer 1-5, how intense the beat is).
