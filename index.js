@@ -538,6 +538,9 @@ app.post('/devil-pov', async (req, res) => {
   if (req.body.action === 'genesisTagline') return handleGenesisTagline(req, res);
   if (req.body.action === 'genesisSideCharacters') return handleGenesisSideCharacters(req, res);
   if (req.body.action === 'genesisLore') return handleGenesisLore(req, res);
+  if (req.body.action === 'genesisSideFromNotes') return handleGenesisSideFromNotes(req, res);
+  if (req.body.action === 'genesisDig') return handleGenesisDig(req, res);
+  if (req.body.action === 'genesisLoreDig') return handleGenesisLoreDig(req, res);
   try {
     const startTime = Date.now();
     const { action = 'devilPOV' } = req.body;
@@ -2722,6 +2725,104 @@ Reply with ONLY: {"items":[{...}]}`
   console.error('genesisLore failed:', e.message);
   res.status(500).json({ error: 'forge failed' });
 }
+}
+
+function genesisCtx(ctx = {}) {
+  const story = (ctx.story || []).map(b => `${b.title} ${b.storyTag || ''}: ${b.tagline || ''}`).join(' | ') || 'untitled';
+  const cast = [...(ctx.characters || []).map(c => `${c.name} (main): ${(c.personality || '').slice(0, 160)}`),
+                ...(ctx.side || []).map(c => `${c.name} (side): ${(c.role || '').slice(0, 120)}`)].join('\n') || 'none';
+  return `Book: ${story}
+Genres: ${(ctx.genres || []).join(', ') || 'any'}
+Tropes: ${(ctx.tropes || []).join(', ') || 'any'}
+Author's notes: ${(ctx.spark || 'none').slice(0, 1500)}
+Cast:
+${cast}`;
+}
+
+async function handleGenesisSideFromNotes(req, res) {
+  const { ctx = {}, mains = [], given = [] } = req.body;
+  const mainText = mains.map(m => `${m.name} (${m.role}): ${m.personality || ''}`).join('\n') || 'none';
+  const messages = [
+    { role: 'system', content: 'You create basic side character profiles for dark fiction. Reply with ONLY valid JSON, no commentary, no code fences.' },
+    { role: 'user', content: `${genesisCtx(ctx)}
+
+Main characters:
+${mainText}
+
+The author already has these side characters. Keep each name EXACTLY and build on the author's intel without contradicting it:
+${given.map((g, i) => `${i + 1}. ${g.name}: ${g.notes || '(no intel, invent something fitting)'}`).join('\n')}
+
+For each: "anchor" (the main character they orbit), "role" (one or two short lines), "vibe" (one line), "conflict" (one or two lines if their intel implies tension or loyalty trouble, otherwise an empty string), "tone" (4-6 comma-separated single words).
+Never use double quotes inside text values and never put line breaks inside a value.
+Reply with ONLY: {"characters":[{"name":"","anchor":"","role":"","vibe":"","conflict":"","tone":""}]} in the same order.` }
+  ];
+  try {
+    const parsed = await callJSON(messages, 0.9, 1500, 'genesisSideFromNotes');
+    if (!parsed.characters || !parsed.characters.length) throw new Error('empty');
+    res.json({ characters: parsed.characters.slice(0, given.length) });
+  } catch (e) {
+    console.error('genesisSideFromNotes failed:', e.message);
+    res.status(500).json({ error: 'forge failed' });
+  }
+}
+
+async function handleGenesisDig(req, res) {
+  const { ctx = {}, mode = 'questions', character = {}, answers = [] } = req.body;
+  const base = `${genesisCtx(ctx)}
+
+Character: ${character.name}
+Current profile:
+${character.profile}`;
+  const prompt = mode === 'questions'
+    ? `${base}
+
+Ask the author exactly 3 sharp questions that make them think deeper about this character: wounds, secrets, habits and tics, what they would never admit, what they do when no one is watching. Specific to THIS profile, never generic. One short sentence each.
+Never use double quotes inside text values.
+Reply with ONLY: {"questions":["","",""]}`
+    : `${base}
+
+The author's answers (may be blank):
+${answers.map(a => `Q: ${a.q}\nA: ${a.a || '(skipped)'}`).join('\n')}
+
+Suggest exactly 4 NEW additions the author can accept or reject. Each is one short fragment in the same punchy style as the profile, never repeating what is already there. Mix: a deeper wound, a specific tic or habit, a motivation, a current-state detail. Use the author's answers where given.
+"field" is one of: personality, currentState, motivations. "label" is one of: WOUND, TIC, SECRET, FEAR, HABIT, TRIGGER, DESIRE.
+Never use double quotes inside text values and never put line breaks inside a value.
+Reply with ONLY: {"suggestions":[{"field":"","label":"","text":""}]}`;
+  const messages = [
+    { role: 'system', content: 'You help authors deepen character profiles. Reply with ONLY valid JSON, no commentary, no code fences.' },
+    { role: 'user', content: prompt }
+  ];
+  try {
+    const parsed = await callJSON(messages, 1.0, 1200, 'genesisDig');
+    if (mode === 'questions' ? !(parsed.questions || []).length : !(parsed.suggestions || []).length) throw new Error('empty');
+    res.json(parsed);
+  } catch (e) {
+    console.error('genesisDig failed:', e.message);
+    res.status(500).json({ error: 'forge failed' });
+  }
+}
+
+async function handleGenesisLoreDig(req, res) {
+  const { ctx = {}, record = {} } = req.body;
+  const messages = [
+    { role: 'system', content: 'You help authors deepen worldbuilding. Reply with ONLY valid JSON, no commentary, no code fences.' },
+    { role: 'user', content: `${genesisCtx(ctx)}
+
+Lore record: ${record.title}
+${record.text}
+
+Suggest exactly 3 NEW additions that deepen this record and tie it to the cast or the plot. Never repeat what is already there. Each is one or two sentences. "label" is one of: SECRET, TENSION, HISTORY, RULE, WEAKNESS, HOOK.
+Never use double quotes inside text values and never put line breaks inside a value.
+Reply with ONLY: {"suggestions":[{"label":"","text":""}]}` }
+  ];
+  try {
+    const parsed = await callJSON(messages, 1.0, 900, 'genesisLoreDig');
+    if (!(parsed.suggestions || []).length) throw new Error('empty');
+    res.json({ suggestions: parsed.suggestions.slice(0, 3) });
+  } catch (e) {
+    console.error('genesisLoreDig failed:', e.message);
+    res.status(500).json({ error: 'forge failed' });
+  }
 }
 
 // ============================================
