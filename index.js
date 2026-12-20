@@ -2730,13 +2730,21 @@ Reply with ONLY: {"items":[{...}]}`
 
 function genesisCtx(ctx = {}) {
   const story = (ctx.story || []).map(b => `${b.title} ${b.storyTag || ''}: ${b.tagline || ''}`).join(' | ') || 'untitled';
-  const cast = [...(ctx.characters || []).map(c => `${c.name} (main): ${(c.personality || '').slice(0, 160)}`),
-                ...(ctx.side || []).map(c => `${c.name} (side): ${(c.role || '').slice(0, 120)}`)].join('\n') || 'none';
+  const cast = [
+    ...(ctx.characters || []).map(c =>
+      `${c.name} (main${c.status ? ', ' + c.status : ''}${c.origin ? ', introduced ' + c.origin : ''}): ${(c.personality || '').slice(0, 160)}${c.why ? ` [deceased but present because: ${c.why}]` : ''}`),
+    ...(ctx.side || []).map(c => `${c.name} (side): ${(c.role || '').slice(0, 120)}`)
+  ].join('\n') || 'none';
+  const uni = ctx.universe
+    ? `Universe: a ${ctx.universe.kind}. Books in order: ${ctx.universe.books.map(b => `${b.order}. ${b.title} [${b.status}]`).join('; ')}\n`
+    : '';
+  const hist = (ctx.history || []).map(h =>
+    `HISTORY, Book ${h.order}: ${h.title} ${h.storyTag || ''} is COMPLETE. This is old news the new book builds on, never retell or contradict it.${h.plot ? ` Plot: ${h.plot}` : ''}${h.bible ? ` Bible: ${h.bible}` : ''}`).join('\n');
   return `Book: ${story}
-Genres: ${(ctx.genres || []).join(', ') || 'any'}
+${uni}Genres: ${(ctx.genres || []).join(', ') || 'any'}
 Tropes: ${(ctx.tropes || []).join(', ') || 'any'}
 Author's notes: ${(ctx.spark || 'none').slice(0, 1500)}
-Cast:
+${hist ? hist + '\n' : ''}Cast (characters marked Missing or Unknown are loose threads: potential opposition or conflict):
 ${cast}`;
 }
 
@@ -2919,6 +2927,8 @@ Reply with ONLY: {"bible":{"characters":"","world":"","threads":"","secrets":""}
     res.status(500).json({ error: 'forge failed' });
   }
 }
+
+
 
 // ============================================
 // START SERVER
