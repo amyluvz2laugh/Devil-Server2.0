@@ -542,6 +542,8 @@ app.post('/devil-pov', async (req, res) => {
   if (req.body.action === 'genesisDig') return handleGenesisDig(req, res);
   if (req.body.action === 'genesisLoreDig') return handleGenesisLoreDig(req, res);
   if (req.body.action === 'genesisArchitect') return handleGenesisArchitect(req, res);
+  if (req.body.action === 'genesisBridge') return handleGenesisBridge(req, res);
+if (req.body.action === 'genesisCrucible') return handleGenesisCrucible(req, res);
   try {
     const startTime = Date.now();
     const { action = 'devilPOV' } = req.body;
@@ -2732,19 +2734,22 @@ function genesisCtx(ctx = {}) {
   const story = (ctx.story || []).map(b => `${b.title} ${b.storyTag || ''}: ${b.tagline || ''}`).join(' | ') || 'untitled';
   const cast = [
     ...(ctx.characters || []).map(c =>
-      `${c.name} (main${c.status ? ', ' + c.status : ''}${c.origin ? ', introduced ' + c.origin : ''}): ${(c.personality || '').slice(0, 160)}${c.why ? ` [deceased but present because: ${c.why}]` : ''}`),
+      `${c.name} (main${c.status ? ', ' + c.status : ''}${c.origin ? ', introduced ' + c.origin : ''}${c.opp ? ', OPPOSITION' + ((c.oppTypes || []).length ? ': ' + c.oppTypes.join('/') : '') : ''}): ${(c.personality || '').slice(0, 160)}${c.why ? ` [deceased but present because: ${c.why}]` : ''}`),
     ...(ctx.side || []).map(c => `${c.name} (side): ${(c.role || '').slice(0, 120)}`)
   ].join('\n') || 'none';
   const uni = ctx.universe
-    ? `Universe: a ${ctx.universe.kind}. Books in order: ${ctx.universe.books.map(b => `${b.order}. ${b.title} [${b.status}]`).join('; ')}\n`
-    : '';
+    ? `Universe: a ${ctx.universe.kind}. Books in order: ${ctx.universe.books.map(b => `${b.order}. ${b.title} [${b.status}]`).join('; ')}\n` : '';
   const hist = (ctx.history || []).map(h =>
-    `HISTORY, Book ${h.order}: ${h.title} ${h.storyTag || ''} is COMPLETE. This is old news the new book builds on, never retell or contradict it.${h.plot ? ` Plot: ${h.plot}` : ''}${h.bible ? ` Bible: ${h.bible}` : ''}`).join('\n');
+    `HISTORY, Book ${h.order}: ${h.title} ${h.storyTag || ''} is COMPLETE. Old news the new book builds on, never retell or contradict it.${h.plot ? ` Plot: ${h.plot}` : ''}${h.bible ? ` Bible: ${h.bible}` : ''}`).join('\n');
+  const lore = (ctx.lore || []).filter(l => l.summary).map(l => `${l.title} (${l.kind}): ${l.summary}`).join('\n');
+  const chap = ctx.chapters && (ctx.chapters.recent || []).length
+    ? `The book is ALREADY BEING WRITTEN: ${ctx.chapters.total} chapters so far. Most recent chapter summaries:\n${ctx.chapters.recent.map(c => `Ch ${c.n || '?'}${c.title ? ' ' + c.title : ''}: ${c.summary}`).join('\n')}\n` : '';
+  const anchors = (ctx.anchors || []).filter(Boolean).map((a, i) => `Anchor ${i + 1}: ${a}`).join('\n');
   return `Book: ${story}
 ${uni}Genres: ${(ctx.genres || []).join(', ') || 'any'}
 Tropes: ${(ctx.tropes || []).join(', ') || 'any'}
 Author's notes: ${(ctx.spark || 'none').slice(0, 1500)}
-${hist ? hist + '\n' : ''}Cast (characters marked Missing or Unknown are loose threads: potential opposition or conflict):
+${hist ? hist + '\n' : ''}${ctx.bible ? `Story bible for this book:\n${ctx.bible}\n` : ''}${lore ? `Lore carried over:\n${lore}\n` : ''}${chap}${anchors ? `The author's bloodline anchors (non-negotiable direction):\n${anchors}\n` : ''}Cast (characters marked Missing or Unknown are loose threads: potential opposition or conflict. Characters marked OPPOSITION are the forces to hammer the narrative with, applying pressure through their type):
 ${cast}`;
 }
 
@@ -2927,6 +2932,66 @@ Reply with ONLY: {"bible":{"characters":"","world":"","threads":"","secrets":""}
     res.status(500).json({ error: 'forge failed' });
   }
 }
+
+async function handleGenesisBridge(req, res) {
+  const { ctx = {}, bibles = [], current = '' } = req.body;
+  const messages = [
+    { role: 'system', content: 'You build story bibles for dark fiction series. Reply with ONLY valid JSON, no commentary, no code fences.' },
+    { role: 'user', content: `${genesisCtx(ctx)}
+
+STORY BIBLES FROM THE EARLIER BOOKS:
+${bibles.map(b => `Book ${b.order} (${b.title}):\n${b.bible}`).join('\n\n') || 'none found'}
+
+${current ? `The new book already has this bible. Keep what still holds true and add the bridge:\n${current}` : 'The new book has no bible yet. Create it.'}
+
+Create a SIMPLE story bible for the new book that BRIDGES from the earlier books. Use the old bibles' open threads and secrets. Each value is an array of short lines:
+"bridge": 3-5 lines on the open threads, secrets and consequences that carry into this book.
+"characters": EVERY character in the cast above, each compressed into ONE or TWO lines formatted "Name: ...", including their status, and for opposition how they apply pressure.
+"world": the rules and places that matter, 2-4 lines.
+"threads": open questions this book must pay off, 2-4 lines.
+"secrets": what is hidden and from whom, 2-4 lines.
+Do NOT include tone or POV. Never use double quotes inside text values and never put line breaks inside a value.
+Reply with ONLY: {"bible":{"bridge":[""],"characters":[""],"world":[""],"threads":[""],"secrets":[""]}}` }
+  ];
+  try {
+    const parsed = await callJSON(messages, 0.9, 2200, 'genesisBridge');
+    if (!parsed.bible) throw new Error('empty');
+    res.json(parsed);
+  } catch (e) {
+    console.error('genesisBridge failed:', e.message);
+    res.status(500).json({ error: 'forge failed' });
+  }
+}
+
+async function handleGenesisCrucible(req, res) {
+  const { ctx = {}, anchors = [], which = [1, 2, 3], locked = [] } = req.body;
+  const lockedText = locked.map(l => `ACT ${l.act} (LOCKED, keep everything consistent with it): ${JSON.stringify(l.fields)}`).join('\n');
+  const SPEC = {
+    1: '"act":1, "purpose" (core purpose, 1-2 lines), "established" (what has been established so far), "inciting" (the inciting conflict and initial stakes), "goals" (an array of EXACTLY 3 main things to hit), "subplots" (an array of EXACTLY 2 subplots to thicken Act II)',
+    2: '"act":2, "purpose" (core purpose), "developing" (what is developing), "complications", "relationships" (relationships and escalating conflicts), "bulletins" (an array of EXACTLY 3 things that could arise)',
+    3: '"act":3, "purpose" (core purpose), "confrontations" (major confrontations), "resolutions", "hooks" (remaining hooks)'
+  };
+  const messages = [
+    { role: 'system', content: 'You are a narrative analyst for dark fiction. Reply with ONLY valid JSON, no commentary, no code fences.' },
+    { role: 'user', content: `${genesisCtx(ctx)}
+
+This book is ALREADY BEING WRITTEN. Do NOT invent a plot from scratch: examine what is already happening in the chapter summaries and build a three act structure around it. Act I reflects what the writing has established.
+${lockedText}
+Create these acts: ${which.join(', ')}.
+${which.map(n => `Act ${n} fields: ${SPEC[n]}`).join('\n')}
+Every item is one or two short lines. Never use double quotes inside text values and never put line breaks inside a value.
+Reply with ONLY: {"acts":[{...}]}` }
+  ];
+  try {
+    const parsed = await callJSON(messages, 1.0, 2800, 'genesisCrucible');
+    if (!(parsed.acts || []).length) throw new Error('empty');
+    res.json(parsed);
+  } catch (e) {
+    console.error('genesisCrucible failed:', e.message);
+    res.status(500).json({ error: 'forge failed' });
+  }
+}
+  
 
 
 
