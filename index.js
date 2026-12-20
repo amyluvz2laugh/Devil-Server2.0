@@ -67,6 +67,12 @@ const BIBLE_MODEL = process.env.BIBLE_MODEL || 'deepseek/deepseek-v3.1-terminus'
 const BIBLE_FALLBACK = 'deepseek/deepseek-v3.2';
 const BIBLE_CHAIN = [BIBLE_MODEL, BIBLE_FALLBACK];
 
+const GENESIS_CHAIN = [
+  'deepseek/deepseek-v3.1-terminus',
+  'deepseek/deepseek-v3.2-exp',
+  'mistralai/mistral-large'
+];
+
 // Temperature per model (edit these numbers to play around)
 const MODEL_TEMPS = {
   [MUSE_MODEL]: 0.65,
@@ -118,8 +124,9 @@ function getTemptation(level) {
 // ============================================
 // AI CALL WITH FALLBACK + TRAINING DATA LOGGING
 // ============================================
-async function callAI(messages, temperature = 0.85, maxTokens = 5500, buttonType = null, chain = CHASTE_CHAIN) {
+async function callAI(messages, temperature = 0.85, maxTokens = 5500, buttonType = null, chain = null) {
   const apiKey = process.env.OPENROUTER_API_KEY;
+  chain = chain || ((buttonType || '').startsWith('genesis') ? GENESIS_CHAIN : CHASTE_CHAIN);
   
   if (!apiKey) {
     throw new Error("No API key configured");
