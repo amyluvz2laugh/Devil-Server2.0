@@ -68,7 +68,7 @@ const BIBLE_FALLBACK = 'deepseek/deepseek-v3.2';
 const BIBLE_CHAIN = [BIBLE_MODEL, BIBLE_FALLBACK];
 
 // Genesis Chamber gets its own models. Override in Railway Variables.
-const GENESIS_MODEL = process.env.GENESIS_MODEL || 'deepseek/deepseek-v3.1-terminus';
+const GENESIS_MODEL = process.env.GENESIS_MODEL || 'meta/muse-glimmer-1.5';
 const GENESIS_FALLBACK = process.env.GENESIS_FALLBACK || 'deepseek/deepseek-v3.2-exp';
 const GENESIS_LAST = 'mistralai/mistral-large';
 const GENESIS_CHAIN = [GENESIS_MODEL, GENESIS_FALLBACK, GENESIS_LAST];
