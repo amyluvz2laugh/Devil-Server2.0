@@ -2571,7 +2571,7 @@ async function handleGenesisCharacters(req, res) {
     : '';
 
   const messages = [
-    { role: 'system', content: 'You create short, usable character dossiers for dark fiction. You reply with ONLY valid JSON, no commentary, no code fences.' },
+    { role: 'system', content: 'You create short, usable character dossiers for dark fiction. CREATE ORIGINAL NAMES. DO NOT REPEAT NAMES PREVIOUSLY USED. You reply with ONLY valid JSON, no commentary, no code fences.' },
     {
       role: 'user',
       content: `Book: ${story}
