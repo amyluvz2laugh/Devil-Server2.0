@@ -67,11 +67,38 @@ const BIBLE_MODEL = process.env.BIBLE_MODEL || 'deepseek/deepseek-v3.1-terminus'
 const BIBLE_FALLBACK = 'deepseek/deepseek-v3.2';
 const BIBLE_CHAIN = [BIBLE_MODEL, BIBLE_FALLBACK];
 
+// ============================================
+// GENESIS CHAMBER: own route, own chain
+// ============================================
 const GENESIS_CHAIN = [
   'deepseek/deepseek-v3.1-terminus',
   'deepseek/deepseek-v3.2-exp',
   'mistralai/mistral-large'
 ];
+
+const GENESIS_HANDLERS = {
+  genesisTitles: handleGenesisTitles,
+  genesisCharacters: handleGenesisCharacters,
+  genesisTagline: handleGenesisTagline,
+  genesisSideCharacters: handleGenesisSideCharacters,
+  genesisLore: handleGenesisLore,
+  genesisSideFromNotes: handleGenesisSideFromNotes,
+  genesisDig: handleGenesisDig,
+  genesisLoreDig: handleGenesisLoreDig,
+  genesisArchitect: handleGenesisArchitect,
+  genesisBridge: handleGenesisBridge,
+  genesisCrucible: handleGenesisCrucible
+};
+
+app.post('/genesis', (req, res) => {
+  const { action } = req.body;
+  if (!Object.hasOwn(GENESIS_HANDLERS, action)) {
+    return res.status(400).json({ error: 'unknown genesis action' });
+  }
+  console.log(`🧬 Genesis: ${action}`);
+  return GENESIS_HANDLERS[action](req, res);
+});
+
 
 // Temperature per model (edit these numbers to play around)
 const MODEL_TEMPS = {
@@ -540,17 +567,6 @@ app.get('/download-training-data', (req, res) => {
 // UNIFIED /devil-pov ENDPOINT - ALL ACTIONS
 // ============================================
 app.post('/devil-pov', async (req, res) => {
-  if (req.body.action === 'genesisTitles') return handleGenesisTitles(req, res);
-  if (req.body.action === 'genesisCharacters') return handleGenesisCharacters(req, res);
-  if (req.body.action === 'genesisTagline') return handleGenesisTagline(req, res);
-  if (req.body.action === 'genesisSideCharacters') return handleGenesisSideCharacters(req, res);
-  if (req.body.action === 'genesisLore') return handleGenesisLore(req, res);
-  if (req.body.action === 'genesisSideFromNotes') return handleGenesisSideFromNotes(req, res);
-  if (req.body.action === 'genesisDig') return handleGenesisDig(req, res);
-  if (req.body.action === 'genesisLoreDig') return handleGenesisLoreDig(req, res);
-  if (req.body.action === 'genesisArchitect') return handleGenesisArchitect(req, res);
-  if (req.body.action === 'genesisBridge') return handleGenesisBridge(req, res);
-if (req.body.action === 'genesisCrucible') return handleGenesisCrucible(req, res);
   try {
     const startTime = Date.now();
     const { action = 'devilPOV' } = req.body;
