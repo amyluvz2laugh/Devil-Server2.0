@@ -2553,7 +2553,14 @@ Shape: ${shape}`
 }
 
 async function handleGenesisCharacters(req, res) {
-  const { ctx = {}, slots = [], existing = [] } = req.body;
+  const { ctx = {}, slots = [], existing = [], avoid = [] } = req.body;
+
+  // don't reject a name the author has locked
+  const rejected = avoid.filter(n => !slots.some(s => s.locked?.fullName?.includes(n)));
+  const avoidText = rejected.length
+    ? `\nRejected or already used names. Do not use any of them as a first name or surname: ${rejected.join(', ')}`
+    : '';
+  console.log('🙅 Sending rejected names:', rejected);
 
   const story = (ctx.story || []).map(b => `${b.title} ${b.storyTag || ''}: ${b.tagline || ''}`).join(' | ') || 'untitled';
   const slotText = slots.map((s, i) => {
@@ -2580,7 +2587,7 @@ Tropes: ${(ctx.tropes || []).join(', ') || 'any'}
 Author's notes: ${ctx.spark || 'none'}
 
 Create exactly ${slots.length} character(s):
-${slotText}${existingText}
+${slotText}${existingText}${avoidText}
 
 Style: short, punchy fragments separated by semicolons, 1-2 lines per field, a base the author can build on. Names should suit the genre and setting and avoid the most overused dark romance names unless they truly fit.
 Format example only (do NOT reuse this name or details):
@@ -2596,7 +2603,7 @@ Reply with ONLY: {"characters":[{"fullName":"","appearance":"","personality":"",
   ];
 
   try {
-    const text = await callAI(messages, 1.0, 2200, 'genesisCharacters');
+    const text = await callAI(messages, 1.0, 2200, 'genesisCharacters', null, avoid);
     const parsed = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
     if (!parsed.characters || parsed.characters.length < slots.length) throw new Error('short');
     res.json({ characters: parsed.characters.slice(0, slots.length) });
@@ -2632,7 +2639,12 @@ Write ONE tagline: under 15 words, a hook not a summary.`
 }
 
 async function handleGenesisSideCharacters(req, res) {
-  const { ctx = {}, mains = [], kinds = ['conflict', 'conflict', 'regular'], anchor = null, existing = [] } = req.body;
+    const { ctx = {}, mains = [], kinds = ['conflict', 'conflict', 'regular'], anchor = null, existing = [], avoid = [] } = req.body;
+
+  const avoidText = avoid.length
+    ? `\nRejected or already used names. Do not use any of them as a first name or surname: ${avoid.join(', ')}`
+    : '';
+  console.log('🙅 Sending rejected names:', avoid);
 
   const story = (ctx.story || []).map(b => `${b.title} ${b.storyTag || ''}: ${b.tagline || ''}`).join(' | ') || 'untitled';
   const mainText = mains.map(m => `${m.name} (${m.role}): ${m.personality || ''} Tone: ${m.tone || ''}`).join('\n') || 'none';
@@ -2658,6 +2670,7 @@ ${existing.length ? `\nAlready used, do not duplicate these names or roles: ${ex
 
 Create exactly ${kinds.length} side character(s):
 ${kindText}
+${avoidText}
 ${anchorText}
 
 Keep profiles BASIC so the author can build on them: "role" is one or two short lines (job, skills, personality, history); "vibe" is one line, ideally how they mirror or contrast their anchor; "conflict" is one or two lines. Names should suit the genre and setting.
