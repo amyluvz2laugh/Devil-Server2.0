@@ -124,10 +124,8 @@ function getTemptation(level) {
 // ============================================
 // AI CALL WITH FALLBACK + TRAINING DATA LOGGING
 // ============================================
-async function callAI(messages, temperature = 0.85, maxTokens = 5500, buttonType = null, chain = null) {
+async function callAI(messages, temperature = 0.85, maxTokens = 5500, buttonType = null, chain = CHASTE_CHAIN) {
   const apiKey = process.env.OPENROUTER_API_KEY;
-  const label = typeof buttonType === 'string' ? buttonType : '';
-  if (!Array.isArray(chain)) chain = label.startsWith('genesis') ? GENESIS_CHAIN : CHASTE_CHAIN;
   
   if (!apiKey) {
     throw new Error("No API key configured");
