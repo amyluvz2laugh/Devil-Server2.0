@@ -126,7 +126,8 @@ function getTemptation(level) {
 // ============================================
 async function callAI(messages, temperature = 0.85, maxTokens = 5500, buttonType = null, chain = null) {
   const apiKey = process.env.OPENROUTER_API_KEY;
-  chain = chain || ((buttonType || '').startsWith('genesis') ? GENESIS_CHAIN : CHASTE_CHAIN);
+  const label = typeof buttonType === 'string' ? buttonType : '';
+  if (!Array.isArray(chain)) chain = label.startsWith('genesis') ? GENESIS_CHAIN : CHASTE_CHAIN;
   
   if (!apiKey) {
     throw new Error("No API key configured");
