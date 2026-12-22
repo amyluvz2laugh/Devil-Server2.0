@@ -2583,7 +2583,7 @@ async function handleGenesisCharacters(req, res) {
   Mask (the personality they show): ${(s.mask || []).join(', ') || 'open'}
   Truth (hidden underneath): ${(s.hidden || []).join(', ') || 'open'}
   Wound: ${(s.wound || []).join(', ') || 'open'}; Fear: ${(s.fear || []).join(', ') || 'open'}
-  Motivations: ${(s.motivations || []).join(', ') || 'open'}${lockedText}`;${rejText}
+  Motivations: ${(s.motivations || []).join(', ') || 'open'}${lockedText}${rejText}`;
 }).join('\n');
   const existingText = existing.length
     ? `\nAlready created, so contrast or complement them and never duplicate: ${existing.map(e => `${e.name} (${e.role}; ${e.personality})`).join(' | ')}`
@@ -2657,7 +2657,7 @@ async function handleGenesisSideCharacters(req, res) {
   const avoidText = avoid.length
     ? `\nRejected or already used names. Do not use any of them as a first name or surname: ${avoid.join(', ')}`
     : '';
-  ${rejectedBlock(rejected)}
+  
   console.log('🙅 Sending rejected names:', avoid);
 
   const story = (ctx.story || []).map(b => `${b.title} ${b.storyTag || ''}: ${b.tagline || ''}`).join(' | ') || 'untitled';
@@ -2686,6 +2686,7 @@ Create exactly ${kinds.length} side character(s):
 ${kindText}
 ${avoidText}
 ${anchorText}
+${rejectedBlock(rejected)}
 
 Keep profiles BASIC so the author can build on them: "role" is one or two short lines (job, skills, personality, history); "vibe" is one line, ideally how they mirror or contrast their anchor; "conflict" is one or two lines. Names should suit the genre and setting.
 Format example only (do NOT reuse these names or details):
