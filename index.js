@@ -2487,6 +2487,14 @@ res.json({ result: text });
 // GENESIS CHAMBER HELPER FUNCTION
 // ============================================
 
+function rejectedBlock(rejected = []) {
+  const list = (rejected || []).filter(Boolean).slice(-12);
+  return list.length
+    ? `\nREJECTED by the author. Never repeat, reword, or stay close to any of these (different names, different ideas, a different angle):\n${list.map(r => `- ${String(r).slice(0, 500)}`).join('\n')}\n`
+    : '';
+}
+
+
 function parseJSONLoose(text) {
   if (!text) throw new Error('empty response');
   let s = text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1);
@@ -2513,7 +2521,7 @@ async function callJSON(messages, temp, maxTokens, label) {
 // GENESIS CHAMBER
 // ============================================
 async function handleGenesisTitles(req, res) {
-  const { mode, count, path, genres = [], tropes = [], spark = '' } = req.body;
+  const { mode, count, path, genres = [], tropes = [], rejected = [], spark = '' } = req.body;
   const isSeries = mode === 'series';
   const n = Math.min(Math.max(parseInt(count) || 3, 2), 5);
 
@@ -2532,6 +2540,7 @@ async function handleGenesisTitles(req, res) {
 Tropes: ${tropes.join(', ') || 'any'}
 Author's notes (${path || 'unwritten'}): ${spark || 'none'}
 
+${rejectedBlock(rejected)}
 Give exactly 5 ${isSeries
   ? `series concepts. Each has a seriesTitle and exactly ${n} books, each with its own title and a one-line tagline`
   : 'novel titles, each with one one-line tagline'}.
@@ -2567,11 +2576,14 @@ async function handleGenesisCharacters(req, res) {
   const lockedText = s.locked && Object.keys(s.locked).length
     ? `\n  Fixed fields (keep exactly, build around them): ${Object.entries(s.locked).map(([k, v]) => `${k}: ${v}`).join(' | ')}`
     : '';
+  const rejText = s.rejected && Object.keys(s.rejected).length
+  ? `\n  REJECTED previous version (write something clearly different, never repeat or lightly reword): ${Object.entries(s.rejected).map(([k, v]) => `${k}: ${v}`).join(' | ')}`
+  : '';
   return `Character ${i + 1}: role ${s.role}; social standing: ${s.standing || 'open'}; moral alignment: ${s.alignment || 'open'}
   Mask (the personality they show): ${(s.mask || []).join(', ') || 'open'}
   Truth (hidden underneath): ${(s.hidden || []).join(', ') || 'open'}
   Wound: ${(s.wound || []).join(', ') || 'open'}; Fear: ${(s.fear || []).join(', ') || 'open'}
-  Motivations: ${(s.motivations || []).join(', ') || 'open'}${lockedText}`;
+  Motivations: ${(s.motivations || []).join(', ') || 'open'}${lockedText}`;${rejText}
 }).join('\n');
   const existingText = existing.length
     ? `\nAlready created, so contrast or complement them and never duplicate: ${existing.map(e => `${e.name} (${e.role}; ${e.personality})`).join(' | ')}`
@@ -2614,7 +2626,7 @@ Reply with ONLY: {"characters":[{"fullName":"","appearance":"","personality":"",
 }
 
 async function handleGenesisTagline(req, res) {
-  const { ctx = {}, title = '', current = '', siblings = [] } = req.body;
+  const { ctx = {}, title = '', current = '', siblings = [], rejected = [] } = req.body;
   const messages = [
     { role: 'system', content: 'You write one-line book taglines for dark fiction. Reply with ONLY the tagline text, no quotes, no commentary.' },
     {
@@ -2624,6 +2636,7 @@ Genres: ${(ctx.genres || []).join(', ') || 'any'}
 Tropes: ${(ctx.tropes || []).join(', ') || 'any'}
 Premise notes: ${(ctx.spark || 'none').slice(0, 1500)}
 ${siblings.length ? `Other books in this series (keep it a family, not a copy): ${siblings.join(', ')}\n` : ''}${current ? `Current tagline (give a fresh angle, do not repeat it): ${current}\n` : ''}
+${rejectedBlock(rejected)}
 Write ONE tagline: under 15 words, a hook not a summary.`
     }
   ];
@@ -2639,11 +2652,12 @@ Write ONE tagline: under 15 words, a hook not a summary.`
 }
 
 async function handleGenesisSideCharacters(req, res) {
-    const { ctx = {}, mains = [], kinds = ['conflict', 'conflict', 'regular'], anchor = null, existing = [], avoid = [] } = req.body;
+    const { ctx = {}, mains = [], kinds = ['conflict', 'conflict', 'regular'], anchor = null, existing = [], avoid = [], rejected = [] } = req.body;
 
   const avoidText = avoid.length
     ? `\nRejected or already used names. Do not use any of them as a first name or surname: ${avoid.join(', ')}`
     : '';
+  ${rejectedBlock(rejected)}
   console.log('🙅 Sending rejected names:', avoid);
 
   const story = (ctx.story || []).map(b => `${b.title} ${b.storyTag || ''}: ${b.tagline || ''}`).join(' | ') || 'untitled';
@@ -2695,7 +2709,7 @@ Reply with ONLY: {"characters":[{"name":"","anchor":"","role":"","vibe":"","conf
 
 
 async function handleGenesisLore(req, res) {
-  const { ctx = {}, allowed = [], count = 3, cast = [], existing = [] } = req.body;
+  const { ctx = {}, allowed = [], count = 3, cast = [], existing = [], rejected = [] } = req.body;
 
   const story = (ctx.story || []).map(b => `${b.title} ${b.storyTag || ''}: ${b.tagline || ''}`).join(' | ') || 'untitled';
   const castText = cast.map(c => `${c.name} (${c.role}): ${(c.note || '').slice(0, 160)}`).join('\n') || 'none';
@@ -2730,6 +2744,7 @@ Author's notes: ${(ctx.spark || 'none').slice(0, 1500)}
 Cast (use these exact names for any character links):
 ${castText}
 ${existing.length ? `\nAlready used, do not repeat: ${existing.join(', ')}` : ''}
+${rejectedBlock(rejected)}
 
 Allowed kinds:
 ${guide}
@@ -2863,7 +2878,7 @@ Reply with ONLY: {"suggestions":[{"label":"","text":""}]}` }
 }
 
 async function handleGenesisArchitect(req, res) {
-  const { step = 'foundation', ctx = {}, direction = '', extend = false } = req.body;
+  const { step = 'foundation', ctx = {}, direction = '', extend = false, rejected = [] } = req.body;
   const lore = (ctx.lore || []).map(l => `${l.title} (${l.kind})`).join(', ') || 'none';
   const p = ctx.plot || {};
   const f = p.foundation;
@@ -2877,9 +2892,7 @@ async function handleGenesisArchitect(req, res) {
     : chosen;
   const base = `${genesisCtx(ctx)}\nLore: ${lore}`;
   const rules = 'Never use double quotes inside text values and never put line breaks inside a value.';
-  const steer = direction.trim()
-    ? `The author's direction (follow it closely, it overrides your own instincts): ${direction.trim().slice(0, 800)}\n`
-    : '';
+  const steer = (direction.trim() ? `The author's direction (follow it closely, it overrides your own instincts): ${direction.trim().slice(0, 800)}\n` : '') + rejectedBlock(rejected);
 
   let prompt, tokens;
 
@@ -2979,7 +2992,7 @@ Reply with ONLY: {"bible":{"bridge":[""],"characters":[""],"world":[""],"threads
 }
 
 async function handleGenesisCrucible(req, res) {
-  const { ctx = {}, anchors = [], which = [1, 2, 3], locked = [] } = req.body;
+  const { ctx = {}, anchors = [], which = [1, 2, 3], locked = [], rejected = [] } = req.body;
   const lockedText = locked.map(l => `ACT ${l.act} (LOCKED, keep everything consistent with it): ${JSON.stringify(l.fields)}`).join('\n');
   const SPEC = {
     1: '"act":1, "purpose" (core purpose, 1-2 lines), "established" (what has been established so far), "inciting" (the inciting conflict and initial stakes), "goals" (an array of EXACTLY 3 main things to hit), "subplots" (an array of EXACTLY 2 subplots to thicken Act II)',
@@ -2992,6 +3005,7 @@ async function handleGenesisCrucible(req, res) {
 
 This book is ALREADY BEING WRITTEN. Do NOT invent a plot from scratch: examine what is already happening in the chapter summaries and build a three act structure around it. Act I reflects what the writing has established.
 ${lockedText}
+${rejectedBlock(rejected)}
 Create these acts: ${which.join(', ')}.
 ${which.map(n => `Act ${n} fields: ${SPEC[n]}`).join('\n')}
 Every item is one or two short lines. Never use double quotes inside text values and never put line breaks inside a value.
