@@ -53,13 +53,13 @@ const BEATS_SPICE_FALLBACK = 'mistralai/mistral-large-4-0';    // swap in your r
 const BEATS_SPICE_CHAIN = [BEATS_SPICE_MODEL, BEATS_SPICE_FALLBACK];
 
 // Character Chat gets its own model. Override in Railway Variables with CHAT_MODEL.
-const CHAT_MODEL = process.env.CHAT_MODEL || 'deepseek/deepseek-v4.1-flash-1017';
+const CHAT_MODEL = process.env.CHAT_MODEL || 'deepseek/deepseek-v3.2';
 const CHAT_FALLBACK = 'deepseek/deepseek-v3.1-terminus';
 const CHAT_CHAIN = [CHAT_MODEL, CHAT_FALLBACK];
 
 // Author Chat (planning / worldbuilding): smarter model
-const AUTHOR_CHAT_MODEL = process.env.AUTHOR_CHAT_MODEL || 'openai/gpt-5';
-const AUTHOR_CHAT_FALLBACK = 'deepseek/deepseek-v3.2';
+const AUTHOR_CHAT_MODEL = process.env.AUTHOR_CHAT_MODEL || 'deepseek/deepseek-v3.2';
+const AUTHOR_CHAT_FALLBACK = 'deepseek/deepseek-chat-v3.1';
 const AUTHOR_CHAT_CHAIN = [AUTHOR_CHAT_MODEL, AUTHOR_CHAT_FALLBACK];
 
 // Story Bible gets its own cheap model. Override in Railway Variables with BIBLE_MODEL.
@@ -68,7 +68,7 @@ const BIBLE_FALLBACK = 'deepseek/deepseek-v3.2';
 const BIBLE_CHAIN = [BIBLE_MODEL, BIBLE_FALLBACK];
 
 // Genesis Chamber gets its own models. Override in Railway Variables.
-const GENESIS_MODEL = process.env.GENESIS_MODEL || 'x-ai/grok-4.20';
+const GENESIS_MODEL = process.env.GENESIS_MODEL || 'deepseek/deepseek-v4.1-flash-1214';
 const GENESIS_FALLBACK = process.env.GENESIS_FALLBACK || 'deepseek/deepseek-v3.2-exp';
 const GENESIS_LAST = 'mistralai/mistral-large';
 const GENESIS_CHAIN = [GENESIS_MODEL, GENESIS_FALLBACK, GENESIS_LAST];
