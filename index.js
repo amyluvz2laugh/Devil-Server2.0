@@ -521,6 +521,43 @@ async function getLorebookTags(loreTags) {
   return "";
 }
 
+const plainText = v => String(v || '')
+  .replace(/<br\s*\/?>|<\/p>/gi, '\n')
+  .replace(/<[^>]+>/g, '')
+  .trim();
+
+// Story memory: the story bible from each chapter in the story
+async function getStoryBible(storyTags) {
+  const tags = [].concat(storyTags || []).filter(Boolean);
+  if (!tags.length) return [];
+  const result = await queryWixCMS("Chapters",
+    { $or: tags.map(t => ({ storyTag: { $contains: t } })) }, 50);
+  return result.items
+    .map(i => i.data)
+    .sort((a, b) => (a.chapterNumber || 0) - (b.chapterNumber || 0))
+    .map(d => ({ title: d.title || `Chapter ${d.chapterNumber}`, content: plainText(d.storyBible) }))
+    .filter(ch => ch.content);
+}
+
+// ============================================
+// LORE HELPER (CHAT FUNCTION)
+// ============================================
+
+async function getAttachedLore(ref) {
+  if (!ref?.id) return "";
+  const result = await queryWixCMS("Lorebook", { _id: ref.id }, 1);
+  const data = result.items[0]?.data;
+  if (!data) return "";
+  return `Focus on: ${data[ref.field]}\n${JSON.stringify(cleanItemData(data), null, 2)}`;
+}
+
+async function getAttachedChapter(ref) {
+  if (!ref?.id) return "";
+  const result = await queryWixCMS("BackupChapters", { _id: ref.id }, 1);
+  const d = result.items[0]?.data;
+  return d ? `[${d.title}]\n${plainText(d.chapterContent)}` : "";
+}
+
 // ============================================
 // DOWNLOAD TRAINING DATA (top level, NOT inside /devil-pov)
 // ============================================
@@ -910,7 +947,7 @@ async function handleIntensify({ selectedText, temptation, feralMode }) {
 // ============================================
 // CHARACTER CHAT
 // ============================================
-async function handleCharacterChat({ userMessage, characterId, characterName, personaType, chatbotInstructions, pov, characterTags, storyTags, toneTags, chatHistory}) {
+async function handleCharacterChat({ userMessage, characterId, characterName, personaType, chatbotInstructions, pov, characterTags, storyTags, toneTags, loreRef, chapterRef, chatHistory}) {
   console.log("💬 Character chat starting...");
   console.log("=" .repeat(60));
   console.log("INCOMING CHAT DATA:");
@@ -932,10 +969,10 @@ async function handleCharacterChat({ userMessage, characterId, characterName, pe
   console.log("🔍 Fetching chat context from Wix CMS...");
   const contextStart = Date.now();
   
-  const [characterContext, chatHistoryContext, chapterSummaries, relatedChapters, catalystIntel] = await Promise.all([
+  const [characterContext, chatHistoryContext, relatedChapters, catalystIntel] = await Promise.all([
     getCharacterContext(characterTags),
     getChatHistory(characterTags),
-    getRelatedChapters(storyTags),
+    getStoryBible(storyTags),
     getCatalystIntel(characterTags) // Characters can also have catalyst tags
   ]);
   
@@ -1019,11 +1056,19 @@ async function handleCharacterChat({ userMessage, characterId, characterName, pe
   
   // Add related chapters (story context)
   if (relatedChapters.length > 0) {
-    systemPrompt += `\n\nSTORY SO FAR (CHAPTER SUMMARIES):\n`;
+    systemPrompt += `\n\nSTORY BIBLE:\n`;
     relatedChapters.forEach(ch => {
       systemPrompt += `[${ch.title}]\n${ch.content}\n\n`;
     });
   }
+
+  const [lore, chapter] = await Promise.all([
+  getAttachedLore(loreRef),
+  getAttachedChapter(chapterRef)
+]);
+if (lore) systemPrompt += `\n\nLORE THE AUTHOR WANTS TO WEAVE IN:\n${lore}`;
+if (chapter) systemPrompt += `\n\nCHAPTER UNDER DISCUSSION:\n${chapter}`;
+console.log("📎 Lore:", lore.length, "chars | Chapter:", chapter.length, "chars");
   
   // Add previous conversations - ONLY LAST 10 MESSAGES FROM CURRENT SESSION
   console.log("📝 Including chat history: LAST 10 MESSAGES from current session only");
